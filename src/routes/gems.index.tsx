@@ -6,7 +6,7 @@ import { PencilSquareIcon } from '@heroicons/react/20/solid'
 import TopNav from '@/components/top-nav'
 import Menu from '@/components/menu'
 import { useTRPC } from '@/integrations/trpc/react'
-import { GEM_TAGS } from '@/lib/constants'
+import { GEM_TAGS, newGemUrl } from '@/lib/constants'
 import {
   getScriptureUrl,
   transformBibleParamToScripture,
@@ -71,8 +71,6 @@ function GemList() {
   )
 }
 
-const NEW_GEM_URL = `https://s5.dlo.app/gems/new`
-
 function RouteComponent() {
   return (
     <>
@@ -92,7 +90,7 @@ function RouteComponent() {
         <div className='flex space-x-4'>
           <a
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
-            href={NEW_GEM_URL}
+            href={newGemUrl}
             target='_blank'
           >
             <PencilSquareIcon className='h-6 w-6' />

@@ -7,13 +7,14 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CalendarIcon,
+  PencilSquareIcon,
 } from '@heroicons/react/20/solid'
 
 import Menu from '@/components/menu'
 import { MWLink, WTLink } from '@/components/mwt-links'
 import SettingsModal from '@/components/settings-modal'
 import useMidweekDayNumber from '@/lib/useMidweekDayNumber'
-import { getDailyTextUrl } from '@/lib/constants'
+import { getDailyTextUrl, newGemUrl } from '@/lib/constants'
 
 export const Route = createFileRoute('/')({ component: Home })
 
@@ -96,6 +97,14 @@ function Home() {
         </div>
         <div className='flex space-x-4'>
           <SettingsModal />
+          <a
+            className='text-cb-yellow hover:text-cb-yellow/75'
+            href={newGemUrl}
+            target='_blank'
+            aria-label='new gem'
+          >
+            <PencilSquareIcon className='h-6 w-6' />
+          </a>
         </div>
       </footer>
     </>
