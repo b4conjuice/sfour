@@ -7,8 +7,8 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CalendarIcon,
-  PencilSquareIcon,
 } from '@heroicons/react/20/solid'
+import { Gem } from 'lucide-react'
 
 import Menu from '@/components/menu'
 import { MWLink, WTLink } from '@/components/mwt-links'
@@ -103,7 +103,7 @@ function Home() {
             target='_blank'
             aria-label='new gem'
           >
-            <PencilSquareIcon className='h-6 w-6' />
+            <Gem className='h-6 w-6' />
           </a>
         </div>
       </footer>
