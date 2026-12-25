@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 
 export const newNoteUrl = 'https://s4.dlopez.app/notes/new'
 export const newListUrl = 'https://s4.dlopez.app/lists/new'
+export const newGemUrl = 'https://s5.dlo.app/gems/new'
 
 export const editNoteUrl = (noteId: string | number) =>
   `https://s4.dlopez.app/notes/${noteId}`
