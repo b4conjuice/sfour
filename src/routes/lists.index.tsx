@@ -15,6 +15,9 @@ import Menu from '@/components/menu'
 
 export const Route = createFileRoute('/lists/')({
   component: RouteComponent,
+  head: () => ({
+    meta: [{ title: 'lists' }],
+  }),
 })
 
 function ScriptureLists() {

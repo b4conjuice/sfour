@@ -14,6 +14,16 @@ import { transformBibleParamToScripture } from '@/lib/book-search'
 
 export const Route = createFileRoute('/gems/$bibleParam/new')({
   component: RouteComponent,
+  head: ({ params }) => {
+    const scripture = transformBibleParamToScripture(params.bibleParam)
+    return {
+      meta: [
+        {
+          title: `new 💎 ${scripture === '' ? params.bibleParam : scripture.asString}`,
+        },
+      ],
+    }
+  },
 })
 
 function RouteComponent() {

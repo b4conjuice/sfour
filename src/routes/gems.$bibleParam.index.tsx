@@ -6,9 +6,20 @@ import TopNav from '@/components/top-nav'
 import Menu from '@/components/menu'
 import GemList from '@/components/gem-list'
 import { transformBibleParamToScripture } from '@/lib/book-search'
+import { DEFAULT_TITLE } from './__root'
 
 export const Route = createFileRoute('/gems/$bibleParam/')({
   component: RouteComponent,
+  head: ({ params }) => {
+    const scripture = transformBibleParamToScripture(params.bibleParam)
+    return {
+      meta: [
+        {
+          title: `${scripture === '' ? params.bibleParam : scripture.asString} 💎 `,
+        },
+      ],
+    }
+  },
 })
 
 function RouteComponent() {

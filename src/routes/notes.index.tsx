@@ -16,6 +16,9 @@ import Menu from '@/components/menu'
 
 export const Route = createFileRoute('/notes/')({
   component: Notes,
+  head: () => ({
+    meta: [{ title: 'notes' }],
+  }),
   validateSearch: (search: Record<string, string>) => {
     return {
       q: search.q ? String(search.q) : undefined,

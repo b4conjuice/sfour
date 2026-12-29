@@ -14,9 +14,18 @@ import CommandPalette from '@/components/command-palette'
 import { editNoteUrl, editListUrl } from '@/lib/constants'
 import Menu from '@/components/menu'
 import BibleParamList from '@/components/bible-param-list'
+import { getNoteTitle } from '@/server/notes'
+import { DEFAULT_TITLE } from './__root'
 
 export const Route = createFileRoute('/lists/$noteId')({
   component: RouteComponent,
+  loader: async ({ params }) => {
+    const title = await getNoteTitle({ data: Number(params.noteId) })
+    return { title }
+  },
+  head: ({ loaderData }) => ({
+    meta: [{ title: loaderData?.title ?? DEFAULT_TITLE }],
+  }),
 })
 
 function RouteComponent() {

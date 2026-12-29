@@ -18,6 +18,9 @@ import { searchScripture } from '@/lib/scripture'
 
 export const Route = createFileRoute('/gems/new')({
   component: RouteComponent,
+  head: () => ({
+    meta: [{ title: 'new gem' }],
+  }),
 })
 
 function RouteComponent() {

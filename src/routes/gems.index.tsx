@@ -8,6 +8,9 @@ import GemList from '@/components/gem-list'
 
 export const Route = createFileRoute('/gems/')({
   component: RouteComponent,
+  head: () => ({
+    meta: [{ title: 'gems' }],
+  }),
 })
 
 function RouteComponent() {
