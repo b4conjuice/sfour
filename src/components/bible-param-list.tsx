@@ -1,5 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import {
   ArrowTopRightOnSquareIcon,
+  BookOpenIcon,
   // EllipsisVerticalIcon,
 } from '@heroicons/react/20/solid'
 
@@ -43,13 +45,21 @@ export default function ScriptureList({
                 <div>{scripture.asString}</div>
               </div>
             </a>
-            <a
-              className='text-cb-pink hover:text-cb-pink/75 disabled:pointer-events-none disabled:opacity-25'
-              href={scriptureUrl}
-              target='_blank'
-            >
-              <ArrowTopRightOnSquareIcon className='h-6 w-6' />
-            </a>
+            <div className='flex gap-4'>
+              <Link
+                className='text-cb-pink hover:text-cb-pink/75 disabled:pointer-events-none disabled:opacity-25'
+                to={`/gems/${bibleParam}`}
+              >
+                <BookOpenIcon className='h-6 w-6' />
+              </Link>
+              <a
+                className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
+                href={scriptureUrl}
+                target='_blank'
+              >
+                <ArrowTopRightOnSquareIcon className='h-6 w-6' />
+              </a>
+            </div>
             {/* {onSelectScripture && (
               <button
                 className='text-cb-pink hover:text-cb-pink/75 disabled:pointer-events-none disabled:opacity-25'
