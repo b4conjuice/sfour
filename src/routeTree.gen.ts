@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as MwRouteImport } from './routes/mw'
 import { Route as WtRouteImport } from './routes/wt'
 import { Route as GemsIndexRouteImport } from './routes/gems.index'
+import { Route as GemsNewRouteImport } from './routes/gems.new'
 import { Route as ListsIndexRouteImport } from './routes/lists.index'
 import { Route as ListsNoteIdRouteImport } from './routes/lists.$noteId'
 import { Route as NotesIndexRouteImport } from './routes/notes.index'
@@ -39,6 +40,11 @@ const WtRoute = WtRouteImport.update({
 const GemsIndexRoute = GemsIndexRouteImport.update({
   id: '/gems/',
   path: '/gems/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GemsNewRoute = GemsNewRouteImport.update({
+  id: '/gems/new',
+  path: '/gems/new',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ListsIndexRoute = ListsIndexRouteImport.update({
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/mw': typeof MwRoute
   '/wt': typeof WtRoute
+  '/gems/new': typeof GemsNewRoute
   '/lists/$noteId': typeof ListsNoteIdRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
   '/gems/': typeof GemsIndexRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/mw': typeof MwRoute
   '/wt': typeof WtRoute
+  '/gems/new': typeof GemsNewRoute
   '/lists/$noteId': typeof ListsNoteIdRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
   '/gems': typeof GemsIndexRoute
@@ -108,6 +116,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/mw': typeof MwRoute
   '/wt': typeof WtRoute
+  '/gems/new': typeof GemsNewRoute
   '/lists/$noteId': typeof ListsNoteIdRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
   '/gems/': typeof GemsIndexRoute
@@ -123,6 +132,7 @@ export interface FileRouteTypes {
     | '/'
     | '/mw'
     | '/wt'
+    | '/gems/new'
     | '/lists/$noteId'
     | '/notes/$noteId'
     | '/gems/'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/'
     | '/mw'
     | '/wt'
+    | '/gems/new'
     | '/lists/$noteId'
     | '/notes/$noteId'
     | '/gems'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/'
     | '/mw'
     | '/wt'
+    | '/gems/new'
     | '/lists/$noteId'
     | '/notes/$noteId'
     | '/gems/'
@@ -163,6 +175,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MwRoute: typeof MwRoute
   WtRoute: typeof WtRoute
+  GemsNewRoute: typeof GemsNewRoute
   ListsNoteIdRoute: typeof ListsNoteIdRoute
   NotesNoteIdRoute: typeof NotesNoteIdRoute
   GemsIndexRoute: typeof GemsIndexRoute
@@ -201,6 +214,13 @@ declare module '@tanstack/react-router' {
       path: '/gems'
       fullPath: '/gems/'
       preLoaderRoute: typeof GemsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gems/new': {
+      id: '/gems/new'
+      path: '/gems/new'
+      fullPath: '/gems/new'
+      preLoaderRoute: typeof GemsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lists/': {
@@ -259,6 +279,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MwRoute: MwRoute,
   WtRoute: WtRoute,
+  GemsNewRoute: GemsNewRoute,
   ListsNoteIdRoute: ListsNoteIdRoute,
   NotesNoteIdRoute: NotesNoteIdRoute,
   GemsIndexRoute: GemsIndexRoute,

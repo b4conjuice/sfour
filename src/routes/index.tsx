@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { addDays, format, getDay, subDays } from 'date-fns'
 import {
   ChevronDoubleLeftIcon,
@@ -97,14 +97,13 @@ function Home() {
         </div>
         <div className='flex space-x-4'>
           <SettingsModal />
-          <a
-            className='text-cb-yellow hover:text-cb-yellow/75'
-            href={newGemUrl}
-            target='_blank'
+          <Link
+            className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
+            to='/gems/new'
             aria-label='new gem'
           >
             <Gem className='h-6 w-6' />
-          </a>
+          </Link>
         </div>
       </footer>
     </>

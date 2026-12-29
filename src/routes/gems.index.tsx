@@ -6,7 +6,7 @@ import { PencilSquareIcon } from '@heroicons/react/20/solid'
 import TopNav from '@/components/top-nav'
 import Menu from '@/components/menu'
 import { useTRPC } from '@/integrations/trpc/react'
-import { GEM_TAGS, newGemUrl } from '@/lib/constants'
+import { GEM_TAGS } from '@/lib/constants'
 import {
   getScriptureUrl,
   transformBibleParamToScripture,
@@ -88,13 +88,12 @@ function RouteComponent() {
           <Menu />
         </div>
         <div className='flex space-x-4'>
-          <a
+          <Link
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
-            href={newGemUrl}
-            target='_blank'
+            to='/gems/new'
           >
             <PencilSquareIcon className='h-6 w-6' />
-          </a>
+          </Link>
         </div>
       </footer>
     </>
