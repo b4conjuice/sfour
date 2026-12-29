@@ -5,7 +5,7 @@ import ClerkProvider from '../integrations/clerk/provider'
 import appCss from '../styles.css?url'
 import Layout from '@/components/layout'
 
-const DEFAULT_TITLE = 'sfour'
+export const DEFAULT_TITLE = 'sfour'
 
 export const Route = createRootRoute({
   head: () => ({

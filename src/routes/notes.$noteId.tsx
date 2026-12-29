@@ -13,9 +13,18 @@ import { useTRPC } from '@/integrations/trpc/react'
 import CommandPalette from '@/components/command-palette'
 import { editNoteUrl, markdownNoteUrl } from '@/lib/constants'
 import Menu from '@/components/menu'
+import { getNoteTitle } from '@/server/notes'
+import { DEFAULT_TITLE } from './__root'
 
 export const Route = createFileRoute('/notes/$noteId')({
   component: RouteComponent,
+  loader: async ({ params }) => {
+    const title = await getNoteTitle({ data: Number(params.noteId) })
+    return { title }
+  },
+  head: ({ loaderData }) => ({
+    meta: [{ title: loaderData?.title ?? DEFAULT_TITLE }],
+  }),
 })
 
 function RouteComponent() {
