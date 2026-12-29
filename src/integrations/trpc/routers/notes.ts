@@ -25,13 +25,13 @@ export const notesRouter = {
     .query(async ({ input }) => {
       return await getNotes(input)
     }),
-  // getGemsByBibleParam: publicProcedure
-  //   .input(z.object({ bibleParam: z.string() }))
-  //   .query(async ({ input }) => {
-  //     const { bibleParam } = input
+  getGemsByBibleParam: publicProcedure
+    .input(z.object({ bibleParam: z.string() }))
+    .query(async ({ input }) => {
+      const { bibleParam } = input
 
-  //     return await getGemByBibleParam(bibleParam)
-  //   }),
+      return await getGems({ bibleParam })
+    }),
   getAllGems: publicProcedure.query(async () => {
     return await getGems()
   }),

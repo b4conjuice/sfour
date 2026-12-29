@@ -3,7 +3,7 @@ import { and, eq, ilike, or } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { notes, gems } from './schema'
-import type { NewGem, NewNote, Note } from '@/lib/types'
+import type { NoteWithGem, NewGem, NewNote, Note } from '@/lib/types'
 import { GEM_TAGS } from '@/lib/constants'
 
 const LIMIT = 100
@@ -59,8 +59,9 @@ export async function saveNote(note: Note | NewNote) {
   return newNote
 }
 
-// TODO: add option to filter by bibleParam
-export async function getGems() {
+export async function getGems({
+  bibleParam,
+}: { bibleParam?: string } = {}): Promise<NoteWithGem[]> {
   const user = await auth()
 
   if (!user.userId) throw new Error('unauthorized')
@@ -71,11 +72,17 @@ export async function getGems() {
     .from(notes)
     .where(eq(notes.author, user.userId))
 
+  // gems may have a bibleParam that is a range
+  // TODO: match gems whose bibleParam includes the given bibleParam
   const gemsWithNotes = await db.query.gems.findMany({
     with: {
       note: true,
     },
-    where: (model, { inArray }) => inArray(model.noteId, userNoteIds),
+    where: (model, { inArray, and, eq }) =>
+      and(
+        inArray(model.noteId, userNoteIds),
+        bibleParam ? eq(model.bibleParam, bibleParam) : undefined
+      ),
     orderBy: (model, { desc }) => desc(model.noteId),
     limit: LIMIT,
   })

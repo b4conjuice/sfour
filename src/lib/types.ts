@@ -13,3 +13,5 @@ export type CreateNoteOptions = Pick<NewNote, 'text' | 'tags'>
 
 export type Gem = InferSelectModel<typeof gems>
 export type NewGem = InferInsertModel<typeof gems>
+
+export type NoteWithGem = Note & { gem: Pick<Gem, 'bibleParam'> }
