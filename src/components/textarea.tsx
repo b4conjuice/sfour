@@ -7,6 +7,7 @@ import type {
 } from 'react'
 
 import { useLocalStorage } from '@uidotdev/usehooks'
+import classNames from 'classnames'
 
 export default function Textarea({
   textAreaRef,
@@ -16,6 +17,7 @@ export default function Textarea({
   setCurrentSelectionStart,
   // currentSelectionEnd,
   setCurrentSelectionEnd,
+  hasChanges = false,
   textareaProps,
 }: {
   textAreaRef: RefObject<HTMLTextAreaElement | null>
@@ -25,20 +27,33 @@ export default function Textarea({
   setCurrentSelectionStart: Dispatch<SetStateAction<number>>
   currentSelectionEnd: number
   setCurrentSelectionEnd: Dispatch<SetStateAction<number>>
+  hasChanges?: boolean
   textareaProps?: TextareaHTMLAttributes<HTMLTextAreaElement>
 }) {
   const [isFullScreen, setIsFullScreen] = useState(false)
   const [commandKey, setCommandKey] = useLocalStorage('n4-commandKey', '!')
+  const isReadOnly = textareaProps?.readOnly
   return (
     <textarea
       {...textareaProps}
       ref={textAreaRef}
-      className='border-cobalt bg-cobalt caret-cb-yellow focus:border-cb-light-blue text-cb-white h-full w-full grow focus:ring-0'
+      className={classNames(
+        'bg-cobalt text-cb-white h-full w-full grow focus:ring-0',
+        isReadOnly
+          ? 'border-cobalt focus:border-cobalt cursor-default resize-none caret-transparent focus:outline-none'
+          : [
+              'caret-cb-yellow',
+              hasChanges
+                ? 'border-cb-orange focus:border-cb-orange'
+                : 'border-cobalt focus:border-cb-light-blue',
+            ]
+      )}
       value={text}
       onChange={e => {
         setText(e.target.value)
       }}
       onKeyDown={e => {
+        if (isReadOnly) return
         const { key, altKey } = e
 
         const target = e.target as HTMLTextAreaElement
@@ -251,6 +266,7 @@ export default function Textarea({
         const selectionEnd = Number(target.selectionEnd)
         setCurrentSelectionStart(selectionStart)
         setCurrentSelectionEnd(selectionEnd)
+        textareaProps?.onClick?.(e)
       }}
     />
   )

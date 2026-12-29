@@ -5,8 +5,19 @@ import type { TRPCRouterRecord } from '@trpc/server'
 
 import { publicProcedure } from '../init'
 
-import { transformNoteFields } from '@/lib/transforms/note'
-import { getGems, getNote, getNotes, saveGem, saveNote } from '@/db/notes'
+import { transformNoteFields, transformNoteText } from '@/lib/transforms/note'
+import {
+  createNote,
+  deleteNote,
+  getGems,
+  getNote,
+  getNotes,
+  getTags,
+  saveGem,
+  saveNote,
+  updateNoteTags,
+  updateNoteText,
+} from '@/db/notes'
 
 export const notesRouter = {
   getById: publicProcedure
@@ -24,6 +35,122 @@ export const notesRouter = {
     )
     .query(async ({ input }) => {
       return await getNotes(input)
+    }),
+  getTags: publicProcedure.query(async () => {
+    return await getTags()
+  }),
+  deleteNote: publicProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      const user = await auth()
+
+      if (!user.userId) {
+        throw new TRPCError({
+          code: 'UNAUTHORIZED',
+          message: 'unauthorized - you must be signed in',
+        })
+      }
+
+      const deleted = await deleteNote(input.id)
+
+      if (!deleted) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'note not found',
+        })
+      }
+    }),
+  createNote: publicProcedure
+    .input(
+      z.object({
+        noteOptions: z.object({
+          text: z.string(),
+          tags: z.array(z.string()),
+        }),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const user = await auth()
+
+      if (!user.userId) {
+        throw new TRPCError({
+          code: 'UNAUTHORIZED',
+          message: 'unauthorized - you must be signed in',
+        })
+      }
+
+      const note = {
+        ...transformNoteFields(input.noteOptions),
+        author: user.userId,
+      }
+
+      const { id: noteId } = await createNote(note)
+
+      return noteId
+    }),
+  saveNoteText: publicProcedure
+    .input(
+      z.object({
+        id: z.number().int().positive(),
+        text: z.string(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const user = await auth()
+
+      if (!user.userId) {
+        throw new TRPCError({
+          code: 'UNAUTHORIZED',
+          message: 'unauthorized - you must be signed in',
+        })
+      }
+
+      const note = await updateNoteText({
+        id: input.id,
+        userId: user.userId,
+        fields: transformNoteText(input.text),
+      })
+
+      if (!note) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'note not found',
+        })
+      }
+
+      return note
+    }),
+  saveNoteTags: publicProcedure
+    .input(
+      z.object({
+        id: z.number().int().positive(),
+        tags: z.array(z.string()),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const user = await auth()
+
+      if (!user.userId) {
+        throw new TRPCError({
+          code: 'UNAUTHORIZED',
+          message: 'unauthorized - you must be signed in',
+        })
+      }
+
+      const note = await updateNoteTags({
+        id: input.id,
+        userId: user.userId,
+        tags: input.tags,
+      })
+
+      if (!note) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'note not found',
+        })
+      }
+
+      return note
     }),
   getGemsByBibleParam: publicProcedure
     .input(z.object({ bibleParam: z.string() }))

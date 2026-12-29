@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Show } from '@clerk/tanstack-react-start'
 import {
@@ -11,7 +11,6 @@ import TopNav from '@/components/top-nav'
 import { useTRPC, useTRPCClient } from '@/integrations/trpc/react'
 import NoteList from '@/components/note-list'
 import NoteListSkeleton from '@/components/note-list-skeleton'
-import { newNoteUrl } from '@/lib/constants'
 import Menu from '@/components/menu'
 
 export const Route = createFileRoute('/notes/')({
@@ -92,13 +91,12 @@ function Notes() {
           <Menu />
         </div>
         <div className='flex space-x-4'>
-          <a
+          <Link
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
-            href={newNoteUrl}
-            target='_blank'
+            to='/notes/new'
           >
             <PencilSquareIcon className='h-6 w-6' />
-          </a>
+          </Link>
         </div>
       </footer>
     </>
