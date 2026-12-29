@@ -22,24 +22,24 @@ export const Route = createFileRoute('/lists/$noteId')({
 function RouteComponent() {
   const { noteId } = Route.useParams()
   const trpc = useTRPC()
-  const { data: note, isFetching } = useQuery(
+  const { data: note, isLoading } = useQuery(
     trpc.notes.getById.queryOptions({
       id: Number(noteId),
     })
   )
-  if (isFetching) {
+  if (isLoading) {
     return <div>loading...</div>
   }
   if (!note) {
     return <div>note not found</div>
   }
-  const { title, list } = note
+  const { title } = note
   return (
     <>
       <TopNav title={title} />
       <div className='flex grow flex-col px-4'>
         {/* <pre className='whitespace-pre-wrap'>{note.text}</pre> */}
-        <BibleParamList list={list} />
+        <BibleParamList noteId={Number(noteId)} />
       </div>
       <footer className='bg-cb-dusty-blue sticky bottom-0 flex items-center justify-between px-2 pt-2 pb-6'>
         <div className='flex space-x-4'>
