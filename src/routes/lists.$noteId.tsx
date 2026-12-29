@@ -27,16 +27,12 @@ function RouteComponent() {
       id: Number(noteId),
     })
   )
-  if (isLoading) {
-    return <div>loading...</div>
-  }
-  if (!note) {
+  if (!isLoading && !note) {
     return <div>note not found</div>
   }
-  const { title } = note
   return (
     <>
-      <TopNav title={title} />
+      <TopNav title={note?.title} />
       <div className='flex grow flex-col px-4'>
         {/* <pre className='whitespace-pre-wrap'>{note.text}</pre> */}
         <BibleParamList noteId={Number(noteId)} />
