@@ -1,16 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Show } from '@clerk/tanstack-react-start'
-import {
-  DocumentTextIcon,
-  ListBulletIcon,
-  PencilSquareIcon,
-} from '@heroicons/react/20/solid'
-import classNames from 'classnames'
+import { createFileRoute } from '@tanstack/react-router'
+import { ListBulletIcon, PencilSquareIcon } from '@heroicons/react/20/solid'
 
 import TopNav from '@/components/top-nav'
 import { useTRPC } from '@/integrations/trpc/react'
-import CommandPalette from '@/components/command-palette'
 import { editNoteUrl, editListUrl } from '@/lib/constants'
 import Menu from '@/components/menu'
 import BibleParamList from '@/components/bible-param-list'

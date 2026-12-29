@@ -4,5 +4,5 @@ export default function useMidweekDayNumber() {
   const [midweekDayNumber, setMidweekDayNumber] = useLocalStorage<
     number | undefined
   >('sfour-midweek-day-number', undefined)
-  return [midweekDayNumber, setMidweekDayNumber]
+  return [midweekDayNumber, setMidweekDayNumber] as const
 }

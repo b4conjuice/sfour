@@ -90,7 +90,8 @@ export default function CommandPalette({
             <DialogPanel>
               <Combobox
                 as='div'
-                onChange={async (command: Command) => {
+                onChange={async (command: Command | null) => {
+                  if (!command) return
                   await command.action()
                   setIsOpen(false)
                 }}
