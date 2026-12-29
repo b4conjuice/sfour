@@ -13,12 +13,12 @@ import {
 
 export default function GemList({ bibleParam }: { bibleParam?: string }) {
   const trpc = useTRPC()
-  const { data: gems, isFetching } = useQuery(
+  const { data: gems, isLoading } = useQuery(
     bibleParam
       ? trpc.notes.getGemsByBibleParam.queryOptions({ bibleParam })
       : trpc.notes.getAllGems.queryOptions()
   )
-  if (isFetching) {
+  if (isLoading) {
     return (
       <ul className='divide-cb-dusty-blue divide-y'>
         {Array.from(
