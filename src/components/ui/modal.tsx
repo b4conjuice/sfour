@@ -43,6 +43,7 @@ export default function Modal({
               type='button'
               onClick={() => setIsOpen(false)}
               className='absolute top-4 right-4'
+              aria-label='close'
             >
               <XMarkIcon className='text-cb-yellow h-6 w-6' />
             </button>

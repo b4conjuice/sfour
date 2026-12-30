@@ -18,6 +18,7 @@ import { Route as ListsIndexRouteImport } from './routes/lists.index'
 import { Route as ListsNoteIdRouteImport } from './routes/lists.$noteId'
 import { Route as NotesIndexRouteImport } from './routes/notes.index'
 import { Route as NotesNoteIdRouteImport } from './routes/notes.$noteId'
+import { Route as NotesNewRouteImport } from './routes/notes.new'
 import { Route as ApiTrpcSplatRouteImport } from './routes/api.trpc.$'
 import { Route as GemsBibleParamIndexRouteImport } from './routes/gems.$bibleParam.index'
 import { Route as GemsBibleParamNewRouteImport } from './routes/gems.$bibleParam.new'
@@ -67,6 +68,11 @@ const NotesNoteIdRoute = NotesNoteIdRouteImport.update({
   path: '/notes/$noteId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NotesNewRoute = NotesNewRouteImport.update({
+  id: '/notes/new',
+  path: '/notes/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTrpcSplatRoute = ApiTrpcSplatRouteImport.update({
   id: '/api/trpc/$',
   path: '/api/trpc/$',
@@ -90,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/gems/new': typeof GemsNewRoute
   '/lists/$noteId': typeof ListsNoteIdRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
+  '/notes/new': typeof NotesNewRoute
   '/gems/': typeof GemsIndexRoute
   '/lists/': typeof ListsIndexRoute
   '/notes/': typeof NotesIndexRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/gems/new': typeof GemsNewRoute
   '/lists/$noteId': typeof ListsNoteIdRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
+  '/notes/new': typeof NotesNewRoute
   '/gems': typeof GemsIndexRoute
   '/lists': typeof ListsIndexRoute
   '/notes': typeof NotesIndexRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/gems/new': typeof GemsNewRoute
   '/lists/$noteId': typeof ListsNoteIdRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
+  '/notes/new': typeof NotesNewRoute
   '/gems/': typeof GemsIndexRoute
   '/lists/': typeof ListsIndexRoute
   '/notes/': typeof NotesIndexRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/gems/new'
     | '/lists/$noteId'
     | '/notes/$noteId'
+    | '/notes/new'
     | '/gems/'
     | '/lists/'
     | '/notes/'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/gems/new'
     | '/lists/$noteId'
     | '/notes/$noteId'
+    | '/notes/new'
     | '/gems'
     | '/lists'
     | '/notes'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/gems/new'
     | '/lists/$noteId'
     | '/notes/$noteId'
+    | '/notes/new'
     | '/gems/'
     | '/lists/'
     | '/notes/'
@@ -178,6 +190,7 @@ export interface RootRouteChildren {
   GemsNewRoute: typeof GemsNewRoute
   ListsNoteIdRoute: typeof ListsNoteIdRoute
   NotesNoteIdRoute: typeof NotesNoteIdRoute
+  NotesNewRoute: typeof NotesNewRoute
   GemsIndexRoute: typeof GemsIndexRoute
   ListsIndexRoute: typeof ListsIndexRoute
   NotesIndexRoute: typeof NotesIndexRoute
@@ -251,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesNoteIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/notes/new': {
+      id: '/notes/new'
+      path: '/notes/new'
+      fullPath: '/notes/new'
+      preLoaderRoute: typeof NotesNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/trpc/$': {
       id: '/api/trpc/$'
       path: '/api/trpc/$'
@@ -282,6 +302,7 @@ const rootRouteChildren: RootRouteChildren = {
   GemsNewRoute: GemsNewRoute,
   ListsNoteIdRoute: ListsNoteIdRoute,
   NotesNoteIdRoute: NotesNoteIdRoute,
+  NotesNewRoute: NotesNewRoute,
   GemsIndexRoute: GemsIndexRoute,
   ListsIndexRoute: ListsIndexRoute,
   NotesIndexRoute: NotesIndexRoute,
