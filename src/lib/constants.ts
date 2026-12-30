@@ -16,8 +16,9 @@ export const textUrl = (bibleParam: string) =>
 export const markdownNoteUrl = (noteId: string) =>
   `https://md.n4.dlopez.app/${noteId}`
 
-export const SCRIPTURE_LIST_TAGS = ['📖', '📚']
-export const GEM_TAGS = ['📖', '💎']
+export const BOOK_TAG = '📖'
+export const SCRIPTURE_LIST_TAGS = [BOOK_TAG, '📚']
+export const GEM_TAGS = [BOOK_TAG, '💎']
 
 const MEETINGS_URL = 'https://wol.jw.org/en/wol/meetings/r1/lp-e/'
 

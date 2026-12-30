@@ -19,6 +19,7 @@ import useTextarea from '@/lib/useTextarea'
 import { applyListItemsToBody, getListItems } from '@/lib/noteList'
 import { useTRPC } from '@/integrations/trpc/react'
 import { DEFAULT_TITLE } from '@/routes/__root'
+import { BOOK_TAG } from '@/lib/constants'
 
 const TABS = ['default', 'list'] as const
 type Tab = (typeof TABS)[number]
@@ -73,7 +74,7 @@ function RouteComponent() {
       const noteId = await createNote({
         noteOptions: {
           text,
-          tags: [],
+          tags: [BOOK_TAG],
         },
       })
       setText('')
