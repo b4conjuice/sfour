@@ -34,6 +34,9 @@ export default function GemList({ bibleParam }: { bibleParam?: string }) {
       </ul>
     )
   }
+  if ((gems ?? []).length === 0) {
+    return <p>no gems yet</p>
+  }
   return (
     <ul className='divide-cb-dusty-blue divide-y'>
       {(gems ?? []).map(note => {
