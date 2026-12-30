@@ -11,7 +11,6 @@ import { useHotkey } from '@tanstack/react-hotkeys'
 import { Show, useClerk, useUser } from '@clerk/tanstack-react-start'
 import {
   ArrowDownOnSquareIcon,
-  ArrowLeftIcon,
   ArrowTopRightOnSquareIcon,
   CheckIcon,
   DocumentDuplicateIcon,
@@ -470,17 +469,6 @@ function RouteComponent() {
       <footer className='bg-cb-dusty-blue sticky bottom-0 flex items-center justify-between px-2 pt-2 pb-6'>
         <div className='flex space-x-6'>
           <Menu />
-          <button
-            className='text-cb-yellow hover:text-cb-yellow/75'
-            type='button'
-            title='back to notes'
-            aria-label='back to notes'
-            onClick={() => {
-              navigate({ to: '/notes', search: { q: undefined } })
-            }}
-          >
-            <ArrowLeftIcon className='h-6 w-6' />
-          </button>
         </div>
         <div className='flex space-x-6'>
           <a

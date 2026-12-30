@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useHotkey } from '@tanstack/react-hotkeys'
 import { Show, useUser } from '@clerk/tanstack-react-start'
 import {
   ArrowDownOnSquareIcon,
-  ArrowLeftIcon,
   ListBulletIcon,
   PencilSquareIcon,
 } from '@heroicons/react/20/solid'
@@ -139,15 +138,6 @@ function RouteComponent() {
       <footer className='bg-cb-dusty-blue sticky bottom-0 flex items-center justify-between px-2 pt-2 pb-6'>
         <div className='flex space-x-6'>
           <Menu />
-          <Link
-            className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
-            to='/notes'
-            search={{ q: undefined }}
-            title='back to notes'
-            aria-label='back to notes'
-          >
-            <ArrowLeftIcon className='h-6 w-6' />
-          </Link>
         </div>
         <div className='flex space-x-6'>
           <button
