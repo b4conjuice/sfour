@@ -144,7 +144,8 @@ export async function saveNote(note: Note | NewNote) {
 
 export async function getGems({
   bibleParam,
-}: { bibleParam?: string } = {}): Promise<NoteWithGem[]> {
+  noteId,
+}: { bibleParam?: string; noteId?: number } = {}): Promise<NoteWithGem[]> {
   const user = await auth()
 
   if (!user.userId) throw new Error('unauthorized')
@@ -164,7 +165,8 @@ export async function getGems({
     where: (model, { inArray, and, eq }) =>
       and(
         inArray(model.noteId, userNoteIds),
-        bibleParam ? eq(model.bibleParam, bibleParam) : undefined
+        bibleParam ? eq(model.bibleParam, bibleParam) : undefined,
+        noteId ? eq(model.noteId, noteId) : undefined
       ),
     orderBy: (model, { desc }) => desc(model.noteId),
     limit: LIMIT,
@@ -184,4 +186,30 @@ export async function saveGem({ noteId, bibleParam }: NewGem) {
     bibleParam,
   })
   return newGem
+}
+
+export async function updateGem({
+  noteId,
+  userId,
+  bibleParam,
+}: {
+  noteId: number
+  userId: string
+  bibleParam: string
+}) {
+  const ownedNotes = await db
+    .select({ id: notes.id })
+    .from(notes)
+    .where(and(eq(notes.id, noteId), eq(notes.author, userId)))
+    .limit(1)
+
+  if (ownedNotes.length === 0) return null
+
+  const updated = await db
+    .update(gems)
+    .set({ bibleParam })
+    .where(eq(gems.noteId, noteId))
+    .returning()
+
+  return updated.at(0) ?? null
 }

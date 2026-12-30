@@ -15,6 +15,7 @@ import {
   getTags,
   saveGem,
   saveNote,
+  updateGem,
   updateNoteTags,
   updateNoteText,
 } from '@/db/notes'
@@ -168,9 +169,48 @@ export const notesRouter = {
 
       return await getGems({ bibleParam })
     }),
+  getGemByNoteId: publicProcedure
+    .input(z.object({ noteId: z.number().int().positive() }))
+    .query(async ({ input }) => {
+      const { noteId } = input
+
+      return await getGems({ noteId })
+    }),
   getAllGems: publicProcedure.query(async () => {
     return await getGems()
   }),
+  updateGem: publicProcedure
+    .input(
+      z.object({
+        noteId: z.number().int().positive(),
+        bibleParam: z.string().min(1),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const user = await auth()
+
+      if (!user.userId) {
+        throw new TRPCError({
+          code: 'UNAUTHORIZED',
+          message: 'unauthorized - you must be signed in',
+        })
+      }
+
+      const gem = await updateGem({
+        noteId: input.noteId,
+        userId: user.userId,
+        bibleParam: input.bibleParam,
+      })
+
+      if (!gem) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'gem not found',
+        })
+      }
+
+      return gem
+    }),
   saveGem: publicProcedure
     .input(
       z.object({

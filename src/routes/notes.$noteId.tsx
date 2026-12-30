@@ -12,16 +12,18 @@ import { Show, useClerk, useUser } from '@clerk/tanstack-react-start'
 import {
   ArrowDownOnSquareIcon,
   ArrowTopRightOnSquareIcon,
+  BookOpenIcon,
   CheckIcon,
   DocumentDuplicateIcon,
   DocumentTextIcon,
   ListBulletIcon,
+  MagnifyingGlassIcon,
   PencilSquareIcon,
   ShareIcon,
   TrashIcon,
   WrenchScrewdriverIcon,
 } from '@heroicons/react/20/solid'
-import { useCopyToClipboard } from '@uidotdev/usehooks'
+import { useCopyToClipboard, useDebounce } from '@uidotdev/usehooks'
 import classNames from 'classnames'
 
 import TopNav from '@/components/top-nav'
@@ -35,11 +37,16 @@ import { editNoteUrl, markdownNoteUrl } from '@/lib/constants'
 import useTextarea from '@/lib/useTextarea'
 import useBeforeUnload from '@/lib/useBeforeUnload'
 import { applyListItemsToBody, getListItems } from '@/lib/noteList'
+import {
+  getScriptureUrl,
+  transformBibleParamToScripture,
+} from '@/lib/book-search'
+import { searchScripture } from '@/lib/scripture'
 import Textarea from '@/components/textarea'
 import { DEFAULT_TITLE } from '@/routes/__root'
 import { getNoteTitle } from '@/server/notes'
 
-const TABS = ['default', 'list', 'share', 'tools'] as const
+const TABS = ['default', 'list', 'share', 'scripture', 'tools'] as const
 type Tab = (typeof TABS)[number]
 
 const isTab = (value: unknown): value is Tab => TABS.includes(value as Tab)
@@ -100,7 +107,6 @@ function RouteComponent() {
       search: { tab: newTab === 'default' ? undefined : newTab },
     })
   }
-  const isDefaultView = tab === 'default'
   const isListView = tab === 'list'
   const isShareView = tab === 'share'
   const isToolsView = tab === 'tools'
@@ -128,10 +134,88 @@ function RouteComponent() {
       id: Number(noteId),
     })
   )
+  const { data: gems } = useQuery({
+    ...trpc.notes.getGemByNoteId.queryOptions({
+      noteId: Number(noteId),
+    }),
+    enabled: isLoaded && Boolean(isSignedIn) && Boolean(note),
+  })
+  const gem = gems?.[0]
+  const hasGem = Boolean(gem)
+  const isScriptureView = tab === 'scripture' && hasGem
+  const isDefaultView = tab === 'default' || (tab === 'scripture' && !hasGem)
+  const gemBibleParam = gem?.gem.bibleParam ?? ''
+  const scripture = gemBibleParam
+    ? transformBibleParamToScripture(gemBibleParam)
+    : ''
+  const scriptureUrl = gemBibleParam ? getScriptureUrl(gemBibleParam) : ''
+
+  const [scriptureInput, setScriptureInput] = useState('')
+  const [gemUpdateError, setGemUpdateError] = useState<string | null>(null)
+  const debouncedScriptureInput = useDebounce(scriptureInput, 300)
+  const {
+    data: scriptureResult,
+    isFetching: isSearchingScripture,
+    isError: isScriptureSearchError,
+  } = useQuery({
+    queryKey: ['scripture', debouncedScriptureInput],
+    queryFn: () => searchScripture({ data: debouncedScriptureInput }),
+    enabled: isScriptureView && debouncedScriptureInput.trim() !== '',
+    retry: false,
+  })
+  const hasScriptureInput = scriptureInput.trim() !== ''
+  const isSearching =
+    hasScriptureInput &&
+    (isSearchingScripture || scriptureInput !== debouncedScriptureInput)
+  const newBibleParam =
+    !isSearching && scriptureResult && 'bibleParam' in scriptureResult
+      ? scriptureResult.bibleParam
+      : ''
+  const newScripture = newBibleParam
+    ? transformBibleParamToScripture(newBibleParam)
+    : ''
+  const scriptureSearchError =
+    scriptureResult && 'error' in scriptureResult
+      ? scriptureResult.error
+      : isScriptureSearchError
+        ? 'could not search scriptures'
+        : ''
+
   const canEdit =
     isLoaded && isSignedIn && Boolean(user.id) && user.id === note?.author
   const allowNavigationRef = useRef(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const { mutateAsync: updateGem, isPending: isUpdatingGem } = useMutation(
+    trpc.notes.updateGem.mutationOptions({
+      onSuccess: async () => {
+        setGemUpdateError(null)
+        setScriptureInput('')
+        await Promise.all([
+          queryClient.invalidateQueries(trpc.notes.getGemByNoteId.pathFilter()),
+          queryClient.invalidateQueries(trpc.notes.getAllGems.pathFilter()),
+          queryClient.invalidateQueries(
+            trpc.notes.getGemsByBibleParam.pathFilter()
+          ),
+        ])
+      },
+      onError: () => {
+        setGemUpdateError('could not update gem. please try again.')
+      },
+    })
+  )
+  const canUpdateGem =
+    canEdit &&
+    newBibleParam !== '' &&
+    newBibleParam !== gemBibleParam &&
+    !isUpdatingGem
+  const saveGemBibleParam = async () => {
+    if (!canUpdateGem) return
+    try {
+      await updateGem({ noteId: Number(noteId), bibleParam: newBibleParam })
+    } catch {
+      // error is surfaced via the mutation's onError handler
+    }
+  }
   const { mutateAsync: saveNoteText, isPending: isSavingNote } = useMutation(
     trpc.notes.saveNoteText.mutationOptions({
       onSuccess: async updatedNote => {
@@ -381,6 +465,90 @@ function RouteComponent() {
             )}
           </main>
         </>
+      ) : isScriptureView ? (
+        <>
+          {isSignedIn && <TopNav title={title} />}
+          <main className='flex grow flex-col gap-4 px-4'>
+            <div className='flex items-center justify-between gap-4'>
+              <div className='text-cb-pink'>
+                {typeof scripture === 'string'
+                  ? gemBibleParam
+                  : scripture.asString}
+              </div>
+              {scripture && (
+                <a
+                  className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
+                  href={scriptureUrl}
+                  target='_blank'
+                  title='open scripture'
+                  aria-label='open scripture'
+                >
+                  <ArrowTopRightOnSquareIcon className='h-6 w-6' />
+                </a>
+              )}
+            </div>
+            {canEdit ? (
+              <div className='flex flex-col gap-2'>
+                <div className='divide-cb-dusty-blue bg-cb-blue ring-cb-blue focus-within:ring-cb-light-blue divide-y overflow-hidden rounded-xl shadow-2xl ring-1'>
+                  <div className='flex items-center space-x-2 px-4'>
+                    <MagnifyingGlassIcon className='text-cb-yellow h-6 w-6' />
+                    <input
+                      className='placeholder-cb-yellow/75 h-12 w-full border-0 bg-transparent focus:ring-0 focus:outline-0'
+                      type='text'
+                      placeholder='<book> <chapter>:<verse> (Gen 1:1)'
+                      value={scriptureInput}
+                      onChange={e => {
+                        setGemUpdateError(null)
+                        setScriptureInput(e.target.value)
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          void saveGemBibleParam()
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className='flex items-center justify-between gap-4'>
+                  <p className='text-sm'>
+                    {gemUpdateError
+                      ? gemUpdateError
+                      : hasScriptureInput
+                        ? newBibleParam
+                          ? newBibleParam === gemBibleParam
+                            ? 'already this scripture'
+                            : `update to ${newScripture ? newScripture.asString : newBibleParam}`
+                          : isSearching
+                            ? 'searching...'
+                            : scriptureSearchError
+                              ? `${scriptureSearchError}: ${scriptureInput}`
+                              : `invalid scripture: ${scriptureInput}`
+                        : ''}
+                  </p>
+                  <button
+                    className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
+                    type='button'
+                    title='update gem'
+                    aria-label='update gem'
+                    onClick={saveGemBibleParam}
+                    disabled={!canUpdateGem}
+                  >
+                    <ArrowDownOnSquareIcon className='h-6 w-6' />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              isLoaded && (
+                <p className='text-sm'>
+                  {isSignedIn
+                    ? 'read-only — only the note owner can edit this note.'
+                    : 'sign in as the note owner to edit this note.'}
+                </p>
+              )
+            )}
+          </main>
+        </>
       ) : isToolsView ? (
         <>
           {isSignedIn && <TopNav title={title} />}
@@ -467,8 +635,17 @@ function RouteComponent() {
         </p>
       )}
       <footer className='bg-cb-dusty-blue sticky bottom-0 flex items-center justify-between px-2 pt-2 pb-6'>
-        <div className='flex space-x-6'>
+        <div className='flex items-center space-x-6'>
           <Menu />
+          {scripture && (
+            <Link
+              className='text-cb-pink hover:text-cb-pink/75'
+              to='/gems/$bibleParam'
+              params={{ bibleParam: gemBibleParam }}
+            >
+              {scripture.asString}
+            </Link>
+          )}
         </div>
         <div className='flex space-x-6'>
           <a
@@ -518,6 +695,21 @@ function RouteComponent() {
           >
             <ListBulletIcon className='h-6 w-6' />
           </button>
+          {hasGem && (
+            <button
+              className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
+              type='button'
+              title='related scripture'
+              aria-label='related scripture'
+              aria-pressed={isScriptureView}
+              onClick={() => {
+                setTab('scripture')
+              }}
+              disabled={isScriptureView}
+            >
+              <BookOpenIcon className='h-6 w-6' />
+            </button>
+          )}
           <button
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
             type='button'
@@ -631,7 +823,10 @@ function RouteComponent() {
                 },
               ]
             : []),
-          ...TABS.filter(tabOption => tabOption !== tab).map(tabOption => ({
+          ...TABS.filter(
+            tabOption =>
+              tabOption !== tab && (tabOption !== 'scripture' || hasGem)
+          ).map(tabOption => ({
             id: `switch-tab-note-${tabOption}`,
             title: `switch to ${tabOption === 'default' ? 'edit' : tabOption} tab`,
             action: () => {

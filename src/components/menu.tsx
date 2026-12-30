@@ -22,7 +22,7 @@ export default function Menu() {
   return (
     <MenuRoot as='div'>
       <MenuButton
-        className='text-cb-yellow hover:text-cb-yellow/75'
+        className='text-cb-yellow hover:text-cb-yellow/75 flex items-center'
         aria-label='menu'
       >
         <Bars2Icon className='h-6 w-6' />
