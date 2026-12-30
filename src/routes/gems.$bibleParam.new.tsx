@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Show } from '@clerk/tanstack-react-start'
+import { Show, useUser } from '@clerk/tanstack-react-start'
 import { useMutation } from '@tanstack/react-query'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useLocalStorage } from '@uidotdev/usehooks'
 import { ArrowDownOnSquareIcon } from '@heroicons/react/20/solid'
 
@@ -30,15 +31,35 @@ function RouteComponent() {
   const navigate = useNavigate()
   const { bibleParam } = Route.useParams()
   const [text, setText] = useLocalStorage('sfour-new-gem-text', '')
+  const { isLoaded, isSignedIn } = useUser()
   const textarea = useTextarea({ text, setText })
   const hasChanges = text !== '' // is this redundant?
-  const canSave = !(!hasChanges || text === '')
+  const canSave = isLoaded && Boolean(isSignedIn) && hasChanges && text !== ''
 
   const trpc = useTRPC()
   const { mutateAsync: saveGem, isPending: isSavingGem } = useMutation(
     trpc.notes.saveGem.mutationOptions()
   )
   const scripture = transformBibleParamToScripture(bibleParam)
+  const save = async () => {
+    if (!canSave || isSavingGem) return
+    const noteId = await saveGem({
+      noteOptions: {
+        text,
+        tags: GEM_TAGS,
+      },
+      bibleParam,
+    })
+    setText('')
+
+    await navigate({
+      to: `/notes/${noteId}`,
+    })
+  }
+  useHotkey('Mod+S', save, {
+    preventDefault: true,
+    enabled: canSave || isSavingGem,
+  })
   return (
     <>
       <TopNav
@@ -73,20 +94,9 @@ function RouteComponent() {
             <button
               className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
               type='button'
-              onClick={async () => {
-                const noteId = await saveGem({
-                  noteOptions: {
-                    text,
-                    tags: GEM_TAGS,
-                  },
-                  bibleParam,
-                })
-                setText('')
-
-                await navigate({
-                  to: `/notes/${noteId}`,
-                })
-              }}
+              title='save gem'
+              aria-label='save gem'
+              onClick={save}
               disabled={!canSave || isSavingGem}
             >
               <ArrowDownOnSquareIcon className='h-6 w-6' />

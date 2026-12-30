@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Show } from '@clerk/tanstack-react-start'
+import { Show, useUser } from '@clerk/tanstack-react-start'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useDebounce, useLocalStorage } from '@uidotdev/usehooks'
 import {
   ArrowDownOnSquareIcon,
@@ -31,9 +32,10 @@ function RouteComponent() {
     ''
   )
   const debouncedScriptureInput = useDebounce(scriptureInput, 300)
+  const { isLoaded, isSignedIn } = useUser()
   const textarea = useTextarea({ text, setText })
   const hasChanges = text !== '' // is this redundant?
-  const canSave = !(!hasChanges || text === '')
+  const canSave = isLoaded && Boolean(isSignedIn) && hasChanges && text !== ''
 
   const trpc = useTRPC()
   const { mutateAsync: saveGem, isPending: isSavingGem } = useMutation(
@@ -65,6 +67,26 @@ function RouteComponent() {
       : isScriptureSearchError
         ? 'could not search scriptures'
         : ''
+
+  const save = async () => {
+    if (!canSave || isSavingGem || bibleParam === '') return
+    const noteId = await saveGem({
+      noteOptions: {
+        text,
+        tags: GEM_TAGS,
+      },
+      bibleParam,
+    })
+    setText('')
+    setScriptureInput('')
+    await navigate({
+      to: `/notes/${noteId}`,
+    })
+  }
+  useHotkey('Mod+S', save, {
+    preventDefault: true,
+    enabled: (canSave && bibleParam !== '') || isSavingGem,
+  })
 
   return (
     <>
@@ -122,20 +144,9 @@ function RouteComponent() {
               <button
                 className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
                 type='button'
-                onClick={async () => {
-                  const noteId = await saveGem({
-                    noteOptions: {
-                      text,
-                      tags: GEM_TAGS,
-                    },
-                    bibleParam,
-                  })
-                  setText('')
-                  setScriptureInput('')
-                  await navigate({
-                    to: `/notes/${noteId}`,
-                  })
-                }}
+                title='save gem'
+                aria-label='save gem'
+                onClick={save}
                 disabled={!canSave || isSavingGem || bibleParam === ''}
               >
                 <ArrowDownOnSquareIcon className='h-6 w-6' />
