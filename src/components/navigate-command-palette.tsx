@@ -10,6 +10,9 @@ const ROUTE_TITLES: Record<string, string> = {
   '/notes/new': 'go new note',
 }
 
+const normalizePath = (path: string) =>
+  path.length > 1 ? path.replace(/\/+$/, '') : path
+
 function getRoutes(route: typeof routeTree): string[] {
   return [
     route.fullPath,
@@ -34,7 +37,7 @@ export default function NavigateCommandPalette({
   const router = useRouter()
   const routes = getRoutes(routeTree)
   const navigateRoutesCommands = routes
-    .filter(route => route !== currentPath)
+    .filter(route => normalizePath(route) !== normalizePath(currentPath))
     .map(route => ({
       id: `go-${route === '/' ? 'home' : route}`,
       title:

@@ -21,7 +21,10 @@ export default function Menu() {
   const currentPath = location.pathname
   return (
     <MenuRoot as='div'>
-      <MenuButton className='text-cb-yellow hover:text-cb-yellow/75'>
+      <MenuButton
+        className='text-cb-yellow hover:text-cb-yellow/75'
+        aria-label='menu'
+      >
         <Bars2Icon className='h-6 w-6' />
       </MenuButton>
 

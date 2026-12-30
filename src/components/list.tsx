@@ -155,6 +155,8 @@ export default function List({
             <button
               className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none'
               type='button'
+              title='move selected to start'
+              aria-label='move selected to start'
               onClick={() => {
                 moveSelected('start')
               }}
@@ -164,6 +166,8 @@ export default function List({
             <button
               className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none'
               type='button'
+              title='move selected to end'
+              aria-label='move selected to end'
               onClick={() => {
                 moveSelected('end')
               }}
@@ -178,6 +182,9 @@ export default function List({
           <button
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
             type='button'
+            title='reorder list'
+            aria-label='reorder list'
+            aria-pressed={listType === 'reorder'}
             onClick={() => {
               setListType('reorder')
             }}
@@ -188,6 +195,9 @@ export default function List({
           <button
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
             type='button'
+            title='select items to move'
+            aria-label='select items to move'
+            aria-pressed={listType === 'select'}
             onClick={() => {
               setListType('select')
             }}

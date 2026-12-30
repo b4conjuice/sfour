@@ -21,7 +21,7 @@ import {
 
 export const notesRouter = {
   getById: publicProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: z.number().int().positive() }))
     .query(async ({ input }) => {
       const noteId = input.id
 
@@ -37,10 +37,19 @@ export const notesRouter = {
       return await getNotes(input)
     }),
   getTags: publicProcedure.query(async () => {
+    const user = await auth()
+
+    if (!user.userId) {
+      throw new TRPCError({
+        code: 'UNAUTHORIZED',
+        message: 'unauthorized - you must be signed in',
+      })
+    }
+
     return await getTags()
   }),
   deleteNote: publicProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: z.number().int().positive() }))
     .mutation(async ({ input }) => {
       const user = await auth()
 
@@ -64,7 +73,7 @@ export const notesRouter = {
     .input(
       z.object({
         noteOptions: z.object({
-          text: z.string(),
+          text: z.string().min(1),
           tags: z.array(z.string()),
         }),
       })
@@ -92,7 +101,7 @@ export const notesRouter = {
     .input(
       z.object({
         id: z.number().int().positive(),
-        text: z.string(),
+        text: z.string().min(1),
       })
     )
     .mutation(async ({ input }) => {

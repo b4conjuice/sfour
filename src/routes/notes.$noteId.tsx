@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  Link,
+  useBlocker,
+  useNavigate,
+} from '@tanstack/react-router'
+import type { ShouldBlockFn } from '@tanstack/react-router'
 import { useHotkey } from '@tanstack/react-hotkeys'
 import { Show, useClerk, useUser } from '@clerk/tanstack-react-start'
 import {
@@ -29,6 +35,7 @@ import NavigateCommandPalette from '@/components/navigate-command-palette'
 import { editNoteUrl, markdownNoteUrl } from '@/lib/constants'
 import useTextarea from '@/lib/useTextarea'
 import useBeforeUnload from '@/lib/useBeforeUnload'
+import { applyListItemsToBody, getListItems } from '@/lib/noteList'
 import Textarea from '@/components/textarea'
 import { DEFAULT_TITLE } from '@/routes/__root'
 import { getNoteTitle } from '@/server/notes'
@@ -63,7 +70,9 @@ function NoteSkeleton() {
 function NoteStatus({ title, message }: { title: string; message: string }) {
   return (
     <>
-      <TopNav title={title} />
+      <Show when='signed-in'>
+        <TopNav title={title} />
+      </Show>
       <main className='flex grow flex-col items-center justify-center gap-4 p-4 text-center'>
         <p>{message}</p>
         <Link
@@ -119,6 +128,7 @@ function RouteComponent() {
   )
   const canEdit =
     isLoaded && isSignedIn && Boolean(user.id) && user.id === note?.author
+  const allowNavigationRef = useRef(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const { mutateAsync: saveNoteText, isPending: isSavingNote } = useMutation(
     trpc.notes.saveNoteText.mutationOptions({
@@ -180,6 +190,7 @@ function RouteComponent() {
     try {
       await deleteNote({ id: note.id })
       setShowDeleteConfirm(false)
+      allowNavigationRef.current = true
       navigate({ to: '/notes', search: { q: undefined } })
     } catch {
       // error is surfaced via the mutation's onError handler
@@ -187,17 +198,36 @@ function RouteComponent() {
   }
   const { data: tagOptions } = useQuery({
     ...trpc.notes.getTags.queryOptions(),
-    enabled: isToolsView,
+    enabled: isToolsView && canEdit,
     staleTime: 60_000,
   })
   const allTags = tagOptions ?? []
   const hasMarkdown = !!note?.markdown
 
-  const textarea = useTextarea({ initialText: note?.text ?? '' })
+  const [draftText, setDraftText] = useState('')
+  const loadedNoteIdRef = useRef<number | null>(null)
+  if (note && loadedNoteIdRef.current !== note.id) {
+    loadedNoteIdRef.current = note.id
+    setDraftText(note.text)
+  }
+  const textarea = useTextarea({ text: draftText, setText: setDraftText })
   const { text } = textarea
   const copyNoteContent = async () => {
-    await copyToClipboard(text)
-    setCopied('text')
+    if (!note) return
+    try {
+      await copyToClipboard(note.text)
+      setCopied('text')
+    } catch {
+      setCopied(null)
+    }
+  }
+  const copyShareUrl = async () => {
+    try {
+      await copyToClipboard(shareUrl)
+      setCopied('url')
+    } catch {
+      setCopied(null)
+    }
   }
   const [hasTextareaScroll, setHasTextareaScroll] = useState(false)
   useEffect(() => {
@@ -218,6 +248,18 @@ function RouteComponent() {
   }, [textarea.textAreaRef, canEdit, text, isDefaultView, isNotePending])
   const hasChanges = text !== (note?.text ?? '')
   useBeforeUnload(hasChanges)
+  const shouldBlockNavigation: ShouldBlockFn = useCallback(
+    ({ current, next }) => {
+      if (!hasChanges || allowNavigationRef.current) return false
+      return current.pathname !== next.pathname
+    },
+    [hasChanges]
+  )
+  const blocker = useBlocker({
+    shouldBlockFn: shouldBlockNavigation,
+    enableBeforeUnload: false,
+    withResolver: true,
+  })
   const canSave = canEdit && Boolean(note) && hasChanges && text !== ''
   const save = async () => {
     if (!note || !canSave || isSavingNote) return
@@ -234,11 +276,9 @@ function RouteComponent() {
     preventDefault: true,
     enabled: canSave && !isSavingNote,
   })
-  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
   const [title, ...bodyParts] = text.split('\n\n')
   const body = bodyParts.join('\n\n')
-  const bodyItems =
-    body === '' ? [] : body.split('\n').filter(item => item !== '')
+  const bodyItems = getListItems(body)
   return (
     <>
       <Show when='signed-out'>
@@ -265,7 +305,7 @@ function RouteComponent() {
             onClick={copyNoteContent}
           >
             <pre className='font-mono text-sm whitespace-pre'>
-              <code>{text}</code>
+              <code>{note.text}</code>
             </pre>
             <span className='text-cb-yellow absolute top-2 right-2 flex items-center gap-1 text-xs'>
               {copied === 'text' ? (
@@ -284,10 +324,7 @@ function RouteComponent() {
             type='button'
             title='copy url'
             className='bg-cb-blue hover:bg-cb-off-blue text-cb-yellow flex w-full items-center justify-between rounded-lg px-2 py-3 text-left'
-            onClick={async () => {
-              await copyToClipboard(shareUrl)
-              setCopied('url')
-            }}
+            onClick={copyShareUrl}
           >
             <span className='overflow-x-auto'>{shareUrl}</span>
             <span className='flex items-center gap-1 text-xs'>
@@ -318,7 +355,7 @@ function RouteComponent() {
               <List
                 items={bodyItems}
                 setItems={newItems => {
-                  const newBody = newItems.join('\n')
+                  const newBody = applyListItemsToBody(body, newItems)
                   textarea.setText(
                     newBody === '' ? title : `${title}\n\n${newBody}`
                   )
@@ -340,21 +377,17 @@ function RouteComponent() {
         </>
       ) : isToolsView ? (
         <>
-          <TopNav title={title} />
+          {isSignedIn && <TopNav title={title} />}
           <main className='flex grow flex-col gap-2 p-2'>
             {canEdit ? (
               <EditTags
                 note={note}
                 allTags={allTags}
                 onSave={async tags => {
-                  try {
-                    await saveNoteTags({
-                      id: note.id,
-                      tags,
-                    })
-                  } catch {
-                    // error is surfaced via the mutation's onError handler
-                  }
+                  await saveNoteTags({
+                    id: note.id,
+                    tags,
+                  })
                 }}
               />
             ) : (
@@ -374,6 +407,7 @@ function RouteComponent() {
               <button
                 type='button'
                 title='delete note'
+                aria-label='delete note'
                 className='flex w-full justify-center py-2'
                 onClick={openDeleteConfirm}
               >
@@ -417,11 +451,6 @@ function RouteComponent() {
             hasChanges={hasChanges}
             textareaProps={{
               readOnly: !canEdit,
-              onClick: canEdit
-                ? undefined
-                : () => {
-                    void copyNoteContent()
-                  },
             }}
           />
         </main>
@@ -435,23 +464,17 @@ function RouteComponent() {
         <footer className='bg-cb-dusty-blue sticky bottom-0 flex items-center justify-between px-2 pt-2 pb-6'>
           <div className='flex space-x-6'>
             <Menu />
-            {hasChanges ? (
-              <button
-                className='text-cb-yellow hover:text-cb-yellow/75'
-                type='button'
-                onClick={() => setShowDiscardConfirm(true)}
-              >
-                <Bars2Icon className='h-6 w-6' />
-              </button>
-            ) : (
-              <Link
-                className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
-                to='/notes'
-                search={{ q: undefined }}
-              >
-                <Bars2Icon className='h-6 w-6' />
-              </Link>
-            )}
+            <button
+              className='text-cb-yellow hover:text-cb-yellow/75'
+              type='button'
+              title='back to notes'
+              aria-label='back to notes'
+              onClick={() => {
+                navigate({ to: '/notes', search: { q: undefined } })
+              }}
+            >
+              <Bars2Icon className='h-6 w-6' />
+            </button>
           </div>
           <div className='flex space-x-6'>
             <a
@@ -460,6 +483,8 @@ function RouteComponent() {
                 'text-cb-yellow hover:text-cb-yellow/75',
                 !hasMarkdown ? 'pointer-events-none opacity-25' : ''
               )}
+              title='view markdown'
+              aria-label='view markdown'
               target='_blank'
             >
               <DocumentTextIcon className='h-6 w-6' />
@@ -467,6 +492,8 @@ function RouteComponent() {
             <a
               href={editNoteUrl(noteId)}
               className='text-cb-yellow hover:text-cb-yellow/75'
+              title='edit note externally'
+              aria-label='edit note externally'
               target='_blank'
             >
               <ArrowTopRightOnSquareIcon className='h-6 w-6' />
@@ -474,6 +501,9 @@ function RouteComponent() {
             <button
               className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
               type='button'
+              title='share note'
+              aria-label='share note'
+              aria-pressed={isShareView}
               onClick={() => {
                 setTab('share')
               }}
@@ -484,6 +514,9 @@ function RouteComponent() {
             <button
               className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
               type='button'
+              title='list view'
+              aria-label='list view'
+              aria-pressed={isListView}
               onClick={() => {
                 setTab('list')
               }}
@@ -494,6 +527,9 @@ function RouteComponent() {
             <button
               className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
               type='button'
+              title='tools'
+              aria-label='tools'
+              aria-pressed={isToolsView}
               onClick={() => {
                 setTab('tools')
               }}
@@ -504,6 +540,9 @@ function RouteComponent() {
             <button
               className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
               type='button'
+              title='edit note'
+              aria-label='edit note'
+              aria-pressed={isDefaultView}
               onClick={() => {
                 setTab('default')
               }}
@@ -531,18 +570,22 @@ function RouteComponent() {
       </Show>
       <Modal
         title='unsaved changes'
-        isOpen={showDiscardConfirm}
-        setIsOpen={setShowDiscardConfirm}
+        isOpen={blocker.status === 'blocked'}
+        setIsOpen={open => {
+          if (!open && blocker.status === 'blocked') blocker.reset()
+        }}
       >
         <p>
           there are unsaved changes, are you sure you would like to discard them
-          and go back to notes?
+          and leave?
         </p>
         <div className='flex gap-4'>
           <button
             className='text-cb-yellow hover:text-cb-yellow/75'
             type='button'
-            onClick={() => setShowDiscardConfirm(false)}
+            onClick={() => {
+              if (blocker.status === 'blocked') blocker.reset()
+            }}
           >
             cancel
           </button>
@@ -550,11 +593,10 @@ function RouteComponent() {
             className='text-cb-orange hover:text-cb-orange/75'
             type='button'
             onClick={() => {
-              setShowDiscardConfirm(false)
-              navigate({ to: '/notes', search: { q: undefined } })
+              if (blocker.status === 'blocked') blocker.proceed()
             }}
           >
-            discard & go back
+            discard changes
           </button>
         </div>
       </Modal>

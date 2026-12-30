@@ -1,7 +1,8 @@
+import { useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useHotkey } from '@tanstack/react-hotkeys'
-import { Show } from '@clerk/tanstack-react-start'
+import { Show, useUser } from '@clerk/tanstack-react-start'
 import {
   ArrowDownOnSquareIcon,
   Bars2Icon,
@@ -16,6 +17,7 @@ import List from '@/components/list'
 import Menu from '@/components/menu'
 import NavigateCommandPalette from '@/components/navigate-command-palette'
 import useTextarea from '@/lib/useTextarea'
+import { applyListItemsToBody, getListItems } from '@/lib/noteList'
 import { useTRPC } from '@/integrations/trpc/react'
 import { DEFAULT_TITLE } from '@/routes/__root'
 
@@ -46,38 +48,52 @@ function RouteComponent() {
     })
   }
   const isListView = tab === 'list'
+  const { isLoaded, isSignedIn } = useUser()
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const isSavingRef = useRef(false)
   const trpc = useTRPC()
   const { mutateAsync: createNote, isPending: isSavingNote } = useMutation(
     trpc.notes.createNote.mutationOptions()
   )
   const [text, setText] = useLocalStorage('sfour-new-note-text', initialText)
+  const updateText: typeof setText = value => {
+    if (isSavingRef.current) return
+    setText(value)
+  }
   const hasChanges = text !== initialText
-  const canSave = !(!hasChanges || text === '')
+  const canSave = isLoaded && Boolean(isSignedIn) && hasChanges && text !== ''
   const save = async () => {
-    if (!canSave || isSavingNote) return
-    const noteId = await createNote({
-      noteOptions: {
-        text,
-        tags: [],
-      },
-    })
-    setText('')
+    if (!canSave || isSavingNote || isSavingRef.current) return
+    isSavingRef.current = true
+    setSaveError(null)
+    try {
+      const noteId = await createNote({
+        noteOptions: {
+          text,
+          tags: [],
+        },
+      })
+      setText('')
 
-    await navigate({
-      to: '/notes/$noteId',
-      params: { noteId: String(noteId) },
-    })
+      await navigate({
+        to: '/notes/$noteId',
+        params: { noteId: String(noteId) },
+      })
+    } catch {
+      setSaveError('could not save this note. please try again.')
+    } finally {
+      isSavingRef.current = false
+    }
   }
   useHotkey('Mod+S', save, {
     preventDefault: true,
     enabled: canSave && !isSavingNote,
   })
 
-  const textarea = useTextarea({ text, setText })
+  const textarea = useTextarea({ text, setText: updateText })
   const [title, ...bodyParts] = text.split('\n\n')
   const body = bodyParts.join('\n\n')
-  const bodyItems =
-    body === '' ? [] : body.split('\n').filter(item => item !== '')
+  const bodyItems = getListItems(body)
   return (
     <>
       {isListView ? (
@@ -97,8 +113,8 @@ function RouteComponent() {
           <List
             items={bodyItems}
             setItems={newItems => {
-              const newBody = newItems.join('\n')
-              setText(newBody === '' ? title : `${title}\n\n${newBody}`)
+              const newBody = applyListItemsToBody(body, newItems)
+              updateText(newBody === '' ? title : `${title}\n\n${newBody}`)
             }}
           />
         ) : (
@@ -106,8 +122,14 @@ function RouteComponent() {
             {...textarea}
             textareaProps={{
               placeholder: 'new note',
+              readOnly: isSavingNote,
             }}
           />
+        )}
+        {saveError && (
+          <p role='alert' className='text-cb-orange px-4 pb-2 text-sm'>
+            {saveError}
+          </p>
         )}
       </main>
       <footer className='bg-cb-dusty-blue sticky bottom-0 flex items-center justify-between px-2 pt-2 pb-6'>
@@ -117,6 +139,8 @@ function RouteComponent() {
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
             to='/notes'
             search={{ q: undefined }}
+            title='back to notes'
+            aria-label='back to notes'
           >
             <Bars2Icon className='h-6 w-6' />
           </Link>
@@ -125,6 +149,9 @@ function RouteComponent() {
           <button
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
             type='button'
+            title='list view'
+            aria-label='list view'
+            aria-pressed={isListView}
             onClick={() => {
               setTab('list')
             }}
@@ -135,6 +162,9 @@ function RouteComponent() {
           <button
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
             type='button'
+            title='edit note'
+            aria-label='edit note'
+            aria-pressed={!isListView}
             onClick={() => {
               setTab('default')
             }}
@@ -146,6 +176,8 @@ function RouteComponent() {
             <button
               className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
               type='button'
+              title='save note'
+              aria-label='save note'
               onClick={save}
               disabled={!canSave || isSavingNote}
             >
