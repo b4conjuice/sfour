@@ -5,12 +5,7 @@ import { PencilSquareIcon } from '@heroicons/react/20/solid'
 
 import TopNav from '@/components/top-nav'
 import { useTRPC } from '@/integrations/trpc/react'
-import {
-  editListUrl,
-  editNoteUrl,
-  newListUrl,
-  SCRIPTURE_LIST_TAGS,
-} from '@/lib/constants'
+import { editNoteUrl, newListUrl, SCRIPTURE_LIST_TAGS } from '@/lib/constants'
 import Menu from '@/components/menu'
 
 export const Route = createFileRoute('/lists/')({
@@ -31,7 +26,7 @@ function ScriptureLists() {
             length: 15,
           },
           (_, i) => i + 1
-        ).map((note, index) => (
+        ).map((_, index) => (
           <li key={index} className='group flex h-14 space-x-2'>
             <div className='text-cb-pink hover:text-cb-pink/75 flex grow items-center justify-between py-4 group-first:pt-0'></div>
           </li>
@@ -48,7 +43,8 @@ function ScriptureLists() {
         .map(note => (
           <li key={note.id} className='group flex items-center space-x-2'>
             <Link
-              to={`/lists/${note.id}`}
+              to='/lists/$noteId'
+              params={{ noteId: String(note.id) }}
               className='text-cb-pink hover:text-cb-pink/75 flex grow items-center justify-between py-4 group-first:pt-0'
             >
               <div>

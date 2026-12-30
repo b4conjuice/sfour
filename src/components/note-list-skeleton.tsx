@@ -23,14 +23,14 @@ export default function NoteListSkeleton() {
         />
       </div>
       <ul className='flex space-x-2 overflow-x-auto'>
-        {allTags.map((tag, index) => (
+        {allTags.map((_, index) => (
           <li key={index}>
             <button className='border-cb-blue bg-cb-blue h-[42px] w-[34px] rounded-lg border'></button>
           </li>
         ))}
       </ul>
       <ul className='divide-cb-dusty-blue divide-y'>
-        {results.map((note, index) => (
+        {results.map((_, index) => (
           <li key={index} className='group flex h-[56px] space-x-2'>
             <div className='text-cb-pink hover:text-cb-pink/75 flex grow items-center justify-between py-4 group-first:pt-0'></div>
             {/* <div className='flex space-x-2'>

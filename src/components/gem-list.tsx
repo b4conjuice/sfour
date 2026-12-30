@@ -44,7 +44,8 @@ export default function GemList({ bibleParam }: { bibleParam?: string }) {
           <li key={note.id} className='py-4 first:pt-0'>
             <div className='flex items-center space-x-2'>
               <Link
-                to={`/notes/${note.id}`}
+                to='/notes/$noteId'
+                params={{ noteId: String(note.id) }}
                 className='text-cb-pink hover:text-cb-pink/75 flex grow items-center justify-between'
               >
                 <div>
@@ -57,7 +58,8 @@ export default function GemList({ bibleParam }: { bibleParam?: string }) {
                   <div>{scripture.asString}</div>
                   <Link
                     className='text-cb-pink hover:text-cb-pink/75 disabled:pointer-events-none disabled:opacity-25'
-                    to={`/gems/${gemBibleParam}`}
+                    to='/gems/$bibleParam'
+                    params={{ bibleParam: gemBibleParam }}
                   >
                     <BookOpenIcon className='h-6 w-6' />
                   </Link>

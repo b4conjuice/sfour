@@ -14,7 +14,7 @@ import Menu from '@/components/menu'
 import { MWLink, WTLink } from '@/components/mwt-links'
 import SettingsModal from '@/components/settings-modal'
 import useMidweekDayNumber from '@/lib/useMidweekDayNumber'
-import { getDailyTextUrl, newGemUrl } from '@/lib/constants'
+import { getDailyTextUrl } from '@/lib/constants'
 
 export const Route = createFileRoute('/')({ component: Home })
 

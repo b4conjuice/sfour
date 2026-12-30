@@ -6,7 +6,6 @@ import TopNav from '@/components/top-nav'
 import Menu from '@/components/menu'
 import GemList from '@/components/gem-list'
 import { transformBibleParamToScripture } from '@/lib/book-search'
-import { DEFAULT_TITLE } from './__root'
 
 export const Route = createFileRoute('/gems/$bibleParam/')({
   component: RouteComponent,
@@ -47,7 +46,8 @@ function RouteComponent() {
         <div className='flex space-x-4'>
           <Link
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
-            to={`/gems/${bibleParam}/new`}
+            to='/gems/$bibleParam/new'
+            params={{ bibleParam }}
           >
             <PencilSquareIcon className='h-6 w-6' />
           </Link>
