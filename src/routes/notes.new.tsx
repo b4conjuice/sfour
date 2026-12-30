@@ -5,7 +5,7 @@ import { useHotkey } from '@tanstack/react-hotkeys'
 import { Show, useUser } from '@clerk/tanstack-react-start'
 import {
   ArrowDownOnSquareIcon,
-  Bars2Icon,
+  ArrowLeftIcon,
   ListBulletIcon,
   PencilSquareIcon,
 } from '@heroicons/react/20/solid'
@@ -146,7 +146,7 @@ function RouteComponent() {
             title='back to notes'
             aria-label='back to notes'
           >
-            <Bars2Icon className='h-6 w-6' />
+            <ArrowLeftIcon className='h-6 w-6' />
           </Link>
         </div>
         <div className='flex space-x-6'>

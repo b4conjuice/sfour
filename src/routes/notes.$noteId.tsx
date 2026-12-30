@@ -11,8 +11,8 @@ import { useHotkey } from '@tanstack/react-hotkeys'
 import { Show, useClerk, useUser } from '@clerk/tanstack-react-start'
 import {
   ArrowDownOnSquareIcon,
+  ArrowLeftIcon,
   ArrowTopRightOnSquareIcon,
-  Bars2Icon,
   CheckIcon,
   DocumentDuplicateIcon,
   DocumentTextIcon,
@@ -479,7 +479,7 @@ function RouteComponent() {
               navigate({ to: '/notes', search: { q: undefined } })
             }}
           >
-            <Bars2Icon className='h-6 w-6' />
+            <ArrowLeftIcon className='h-6 w-6' />
           </button>
         </div>
         <div className='flex space-x-6'>
