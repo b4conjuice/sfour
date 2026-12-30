@@ -94,6 +94,8 @@ function Notes() {
           <Link
             className='text-cb-yellow hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25'
             to='/notes/new'
+            title='new note'
+            aria-label='new note'
           >
             <PencilSquareIcon className='h-6 w-6' />
           </Link>

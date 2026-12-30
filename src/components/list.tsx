@@ -100,7 +100,7 @@ function SelectList({
           <li key={index}>
             <label
               className={classNames(
-                'border-cobalt bg-cobalt flex items-center rounded-lg border p-3',
+                'bg-cobalt flex items-center rounded-lg border p-3',
                 isSelected ? 'border-cb-light-blue' : 'border-cobalt'
               )}
             >
@@ -157,6 +157,7 @@ export default function List({
               type='button'
               title='move selected to start'
               aria-label='move selected to start'
+              disabled={selectedIndices.length === 0}
               onClick={() => {
                 moveSelected('start')
               }}
@@ -168,6 +169,7 @@ export default function List({
               type='button'
               title='move selected to end'
               aria-label='move selected to end'
+              disabled={selectedIndices.length === 0}
               onClick={() => {
                 moveSelected('end')
               }}

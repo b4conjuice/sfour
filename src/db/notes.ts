@@ -58,15 +58,22 @@ export async function deleteNote(id: number) {
   if (!user.userId) throw new Error('unauthorized')
 
   return await db.transaction(async tx => {
+    const ownedNotes = await tx
+      .select({ id: notes.id })
+      .from(notes)
+      .where(and(eq(notes.id, id), eq(notes.author, user.userId)))
+      .limit(1)
+
+    if (ownedNotes.length === 0) return false
+
+    await tx.delete(gems).where(eq(gems.noteId, id))
+
     const deleted = await tx
       .delete(notes)
       .where(and(eq(notes.id, id), eq(notes.author, user.userId)))
       .returning({ id: notes.id })
 
-    if (deleted.length === 0) return false
-
-    await tx.delete(gems).where(eq(gems.noteId, id))
-    return true
+    return deleted.length > 0
   })
 }
 

@@ -28,6 +28,9 @@ const isTab = (value: unknown): value is Tab => TABS.includes(value as Tab)
 
 export const Route = createFileRoute('/notes/new')({
   component: RouteComponent,
+  head: () => ({
+    meta: [{ title: 'new note' }],
+  }),
   validateSearch: (search: Record<string, string>): { tab?: Tab } => {
     return {
       tab: isTab(search.tab) ? search.tab : undefined,
@@ -58,6 +61,7 @@ function RouteComponent() {
   const [text, setText] = useLocalStorage('sfour-new-note-text', initialText)
   const updateText: typeof setText = value => {
     if (isSavingRef.current) return
+    setSaveError(null)
     setText(value)
   }
   const hasChanges = text !== initialText
@@ -87,7 +91,7 @@ function RouteComponent() {
   }
   useHotkey('Mod+S', save, {
     preventDefault: true,
-    enabled: canSave && !isSavingNote,
+    enabled: canSave || isSavingNote,
   })
 
   const textarea = useTextarea({ text, setText: updateText })

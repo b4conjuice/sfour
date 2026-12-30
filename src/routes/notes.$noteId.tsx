@@ -63,7 +63,10 @@ export const Route = createFileRoute('/notes/$noteId')({
 
 function NoteSkeleton() {
   return (
-    <textarea className='border-cobalt bg-cobalt caret-cb-yellow focus:border-cb-light-blue text-cb-white h-full w-full grow focus:ring-0' />
+    <textarea
+      aria-label='loading note'
+      className='border-cobalt bg-cobalt caret-cb-yellow focus:border-cb-light-blue text-cb-white h-full w-full grow focus:ring-0'
+    />
   )
 }
 
@@ -109,11 +112,11 @@ function RouteComponent() {
     const timeout = setTimeout(() => setCopied(null), 1500)
     return () => clearTimeout(timeout)
   }, [copied])
+  const { noteId } = Route.useParams()
   const [shareUrl, setShareUrl] = useState('')
   useEffect(() => {
     setShareUrl(`${window.location.origin}${window.location.pathname}`)
-  }, [])
-  const { noteId } = Route.useParams()
+  }, [noteId])
   const trpc = useTRPC()
   const clerk = useClerk()
   const { isLoaded, isSignedIn, user } = useUser()
@@ -210,7 +213,11 @@ function RouteComponent() {
     loadedNoteIdRef.current = note.id
     setDraftText(note.text)
   }
-  const textarea = useTextarea({ text: draftText, setText: setDraftText })
+  const updateDraftText: typeof setDraftText = value => {
+    setSaveError(null)
+    setDraftText(value)
+  }
+  const textarea = useTextarea({ text: draftText, setText: updateDraftText })
   const { text } = textarea
   const copyNoteContent = async () => {
     if (!note) return
@@ -274,7 +281,7 @@ function RouteComponent() {
   }
   useHotkey('Mod+S', save, {
     preventDefault: true,
-    enabled: canSave && !isSavingNote,
+    enabled: canSave || isSavingNote,
   })
   const [title, ...bodyParts] = text.split('\n\n')
   const body = bodyParts.join('\n\n')
@@ -460,114 +467,112 @@ function RouteComponent() {
           {saveError}
         </p>
       )}
-      <Show when='signed-in'>
-        <footer className='bg-cb-dusty-blue sticky bottom-0 flex items-center justify-between px-2 pt-2 pb-6'>
-          <div className='flex space-x-6'>
-            <Menu />
-            <button
-              className='text-cb-yellow hover:text-cb-yellow/75'
-              type='button'
-              title='back to notes'
-              aria-label='back to notes'
-              onClick={() => {
-                navigate({ to: '/notes', search: { q: undefined } })
-              }}
-            >
-              <Bars2Icon className='h-6 w-6' />
-            </button>
-          </div>
-          <div className='flex space-x-6'>
-            <a
-              href={markdownNoteUrl(noteId)}
-              className={classNames(
-                'text-cb-yellow hover:text-cb-yellow/75',
-                !hasMarkdown ? 'pointer-events-none opacity-25' : ''
-              )}
-              title='view markdown'
-              aria-label='view markdown'
-              target='_blank'
-            >
-              <DocumentTextIcon className='h-6 w-6' />
-            </a>
-            <a
-              href={editNoteUrl(noteId)}
-              className='text-cb-yellow hover:text-cb-yellow/75'
-              title='edit note externally'
-              aria-label='edit note externally'
-              target='_blank'
-            >
-              <ArrowTopRightOnSquareIcon className='h-6 w-6' />
-            </a>
-            <button
-              className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
-              type='button'
-              title='share note'
-              aria-label='share note'
-              aria-pressed={isShareView}
-              onClick={() => {
-                setTab('share')
-              }}
-              disabled={isShareView}
-            >
-              <ShareIcon className='h-6 w-6' />
-            </button>
-            <button
-              className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
-              type='button'
-              title='list view'
-              aria-label='list view'
-              aria-pressed={isListView}
-              onClick={() => {
-                setTab('list')
-              }}
-              disabled={isListView}
-            >
-              <ListBulletIcon className='h-6 w-6' />
-            </button>
-            <button
-              className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
-              type='button'
-              title='tools'
-              aria-label='tools'
-              aria-pressed={isToolsView}
-              onClick={() => {
-                setTab('tools')
-              }}
-              disabled={isToolsView}
-            >
-              <WrenchScrewdriverIcon className='h-6 w-6' />
-            </button>
-            <button
-              className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
-              type='button'
-              title='edit note'
-              aria-label='edit note'
-              aria-pressed={isDefaultView}
-              onClick={() => {
-                setTab('default')
-              }}
-              disabled={isDefaultView}
-            >
-              <PencilSquareIcon className='h-6 w-6' />
-            </button>
-            {canEdit && (
-              <button
-                className={classNames(
-                  'hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25',
-                  canSave ? 'text-cb-orange' : 'text-cb-yellow'
-                )}
-                type='button'
-                title='save note'
-                aria-label='save note'
-                onClick={save}
-                disabled={!canSave || isSavingNote}
-              >
-                <ArrowDownOnSquareIcon className='h-6 w-6' />
-              </button>
+      <footer className='bg-cb-dusty-blue sticky bottom-0 flex items-center justify-between px-2 pt-2 pb-6'>
+        <div className='flex space-x-6'>
+          <Menu />
+          <button
+            className='text-cb-yellow hover:text-cb-yellow/75'
+            type='button'
+            title='back to notes'
+            aria-label='back to notes'
+            onClick={() => {
+              navigate({ to: '/notes', search: { q: undefined } })
+            }}
+          >
+            <Bars2Icon className='h-6 w-6' />
+          </button>
+        </div>
+        <div className='flex space-x-6'>
+          <a
+            href={markdownNoteUrl(noteId)}
+            className={classNames(
+              'text-cb-yellow hover:text-cb-yellow/75',
+              !hasMarkdown ? 'pointer-events-none opacity-25' : ''
             )}
-          </div>
-        </footer>
-      </Show>
+            title='view markdown'
+            aria-label='view markdown'
+            target='_blank'
+          >
+            <DocumentTextIcon className='h-6 w-6' />
+          </a>
+          <a
+            href={editNoteUrl(noteId)}
+            className='text-cb-yellow hover:text-cb-yellow/75'
+            title='edit note externally'
+            aria-label='edit note externally'
+            target='_blank'
+          >
+            <ArrowTopRightOnSquareIcon className='h-6 w-6' />
+          </a>
+          <button
+            className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
+            type='button'
+            title='share note'
+            aria-label='share note'
+            aria-pressed={isShareView}
+            onClick={() => {
+              setTab('share')
+            }}
+            disabled={isShareView}
+          >
+            <ShareIcon className='h-6 w-6' />
+          </button>
+          <button
+            className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
+            type='button'
+            title='list view'
+            aria-label='list view'
+            aria-pressed={isListView}
+            onClick={() => {
+              setTab('list')
+            }}
+            disabled={isListView}
+          >
+            <ListBulletIcon className='h-6 w-6' />
+          </button>
+          <button
+            className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
+            type='button'
+            title='tools'
+            aria-label='tools'
+            aria-pressed={isToolsView}
+            onClick={() => {
+              setTab('tools')
+            }}
+            disabled={isToolsView}
+          >
+            <WrenchScrewdriverIcon className='h-6 w-6' />
+          </button>
+          <button
+            className='text-cb-yellow hover:text-cb-yellow/75 disabled:text-cb-light-blue disabled:pointer-events-none'
+            type='button'
+            title='edit note'
+            aria-label='edit note'
+            aria-pressed={isDefaultView}
+            onClick={() => {
+              setTab('default')
+            }}
+            disabled={isDefaultView}
+          >
+            <PencilSquareIcon className='h-6 w-6' />
+          </button>
+          {canEdit && (
+            <button
+              className={classNames(
+                'hover:text-cb-yellow/75 disabled:pointer-events-none disabled:opacity-25',
+                canSave ? 'text-cb-orange' : 'text-cb-yellow'
+              )}
+              type='button'
+              title='save note'
+              aria-label='save note'
+              onClick={save}
+              disabled={!canSave || isSavingNote}
+            >
+              <ArrowDownOnSquareIcon className='h-6 w-6' />
+            </button>
+          )}
+        </div>
+      </footer>
       <Modal
         title='unsaved changes'
         isOpen={blocker.status === 'blocked'}
