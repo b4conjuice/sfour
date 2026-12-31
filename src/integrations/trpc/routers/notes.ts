@@ -44,7 +44,11 @@ export const notesRouter = {
   getAll: publicProcedure
     .input(
       z
-        .object({ offset: z.number().optional(), q: z.string().optional() })
+        .object({
+          offset: z.number().optional(),
+          q: z.string().optional(),
+          tags: z.array(z.string().min(1)).min(1).optional(),
+        })
         .optional()
     )
     .query(async ({ input }) => {
