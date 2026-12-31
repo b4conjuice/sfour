@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Show, useUser } from '@clerk/tanstack-react-start'
 import { useMutation } from '@tanstack/react-query'
@@ -32,29 +33,44 @@ function RouteComponent() {
   const { bibleParam } = Route.useParams()
   const [text, setText] = useLocalStorage('sfour-new-gem-text', '')
   const { isLoaded, isSignedIn } = useUser()
-  const textarea = useTextarea({ text, setText })
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const updateText: typeof setText = value => {
+    setSaveError(null)
+    setText(value)
+  }
+  const textarea = useTextarea({ text, setText: updateText })
   const hasChanges = text !== '' // is this redundant?
-  const canSave = isLoaded && Boolean(isSignedIn) && hasChanges && text !== ''
+  const scripture = transformBibleParamToScripture(bibleParam)
+  const canSave =
+    isLoaded &&
+    Boolean(isSignedIn) &&
+    hasChanges &&
+    text !== '' &&
+    scripture !== ''
 
   const trpc = useTRPC()
   const { mutateAsync: saveGem, isPending: isSavingGem } = useMutation(
     trpc.notes.saveGem.mutationOptions()
   )
-  const scripture = transformBibleParamToScripture(bibleParam)
   const save = async () => {
     if (!canSave || isSavingGem) return
-    const noteId = await saveGem({
-      noteOptions: {
-        text,
-        tags: GEM_TAGS,
-      },
-      bibleParam,
-    })
-    setText('')
+    setSaveError(null)
+    try {
+      const noteId = await saveGem({
+        noteOptions: {
+          text,
+          tags: GEM_TAGS,
+        },
+        bibleParam,
+      })
+      setText('')
 
-    await navigate({
-      to: `/notes/${noteId}`,
-    })
+      await navigate({
+        to: `/notes/${noteId}`,
+      })
+    } catch {
+      setSaveError('could not save this gem. please try again.')
+    }
   }
   useHotkey('Mod+S', save, {
     preventDefault: true,
@@ -85,6 +101,11 @@ function RouteComponent() {
           </>
         )}
       </main>
+      {saveError && (
+        <p role='alert' className='text-cb-orange px-4 pb-2 text-sm'>
+          {saveError}
+        </p>
+      )}
       <footer className='bg-cb-dusty-blue sticky bottom-0 flex items-center justify-between px-2 pt-2 pb-6'>
         <div className='flex space-x-4'>
           <Menu />

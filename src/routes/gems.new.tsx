@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Show, useUser } from '@clerk/tanstack-react-start'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -33,9 +34,13 @@ function RouteComponent() {
   )
   const debouncedScriptureInput = useDebounce(scriptureInput, 300)
   const { isLoaded, isSignedIn } = useUser()
-  const textarea = useTextarea({ text, setText })
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const updateText: typeof setText = value => {
+    setSaveError(null)
+    setText(value)
+  }
+  const textarea = useTextarea({ text, setText: updateText })
   const hasChanges = text !== '' // is this redundant?
-  const canSave = isLoaded && Boolean(isSignedIn) && hasChanges && text !== ''
 
   const trpc = useTRPC()
   const { mutateAsync: saveGem, isPending: isSavingGem } = useMutation(
@@ -67,25 +72,37 @@ function RouteComponent() {
       : isScriptureSearchError
         ? 'could not search scriptures'
         : ''
+  const canSave =
+    isLoaded &&
+    Boolean(isSignedIn) &&
+    hasChanges &&
+    text !== '' &&
+    scripture !== '' &&
+    !isSearching
 
   const save = async () => {
-    if (!canSave || isSavingGem || bibleParam === '') return
-    const noteId = await saveGem({
-      noteOptions: {
-        text,
-        tags: GEM_TAGS,
-      },
-      bibleParam,
-    })
-    setText('')
-    setScriptureInput('')
-    await navigate({
-      to: `/notes/${noteId}`,
-    })
+    if (!canSave || isSavingGem) return
+    setSaveError(null)
+    try {
+      const noteId = await saveGem({
+        noteOptions: {
+          text,
+          tags: GEM_TAGS,
+        },
+        bibleParam,
+      })
+      setText('')
+      setScriptureInput('')
+      await navigate({
+        to: `/notes/${noteId}`,
+      })
+    } catch {
+      setSaveError('could not save this gem. please try again.')
+    }
   }
   useHotkey('Mod+S', save, {
     preventDefault: true,
-    enabled: (canSave && bibleParam !== '') || isSavingGem,
+    enabled: canSave || isSavingGem,
   })
 
   return (
@@ -110,6 +127,11 @@ function RouteComponent() {
           />
         </Show>
       </main>
+      {saveError && (
+        <p role='alert' className='text-cb-orange px-4 pb-2 text-sm'>
+          {saveError}
+        </p>
+      )}
       <footer className='bg-cb-dusty-blue sticky bottom-0 flex flex-col space-y-2 px-2 pt-2 pb-6'>
         <p>
           {scripture === '' &&
@@ -130,6 +152,7 @@ function RouteComponent() {
               placeholder='<book> <chapter>:<verse> (Gen 1:1)'
               value={scriptureInput}
               onChange={e => {
+                setSaveError(null)
                 setScriptureInput(e.target.value)
               }}
             />
@@ -147,7 +170,7 @@ function RouteComponent() {
                 title='save gem'
                 aria-label='save gem'
                 onClick={save}
-                disabled={!canSave || isSavingGem || bibleParam === ''}
+                disabled={!canSave || isSavingGem}
               >
                 <ArrowDownOnSquareIcon className='h-6 w-6' />
               </button>

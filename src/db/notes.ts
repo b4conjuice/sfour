@@ -3,7 +3,7 @@ import { and, desc as orderByDesc, eq, ilike, or, sql } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { notes, gems } from './schema'
-import type { NoteWithGem, NewGem, NewNote, Note } from '@/lib/types'
+import type { NoteWithGem, Gem, NewGem, NewNote, Note } from '@/lib/types'
 import { GEM_TAGS } from '@/lib/constants'
 
 const LIMIT = 100
@@ -142,6 +142,21 @@ export async function saveNote(note: Note | NewNote) {
   return newNote
 }
 
+export async function getGem(noteId: number): Promise<Gem | null> {
+  const user = await auth()
+
+  if (!user.userId) throw new Error('unauthorized')
+
+  const rows = await db
+    .select({ noteId: gems.noteId, bibleParam: gems.bibleParam })
+    .from(gems)
+    .innerJoin(notes, eq(gems.noteId, notes.id))
+    .where(and(eq(gems.noteId, noteId), eq(notes.author, user.userId)))
+    .limit(1)
+
+  return rows.at(0) ?? null
+}
+
 export async function getGems({
   bibleParam,
 }: { bibleParam?: string } = {}): Promise<NoteWithGem[]> {
@@ -184,4 +199,30 @@ export async function saveGem({ noteId, bibleParam }: NewGem) {
     bibleParam,
   })
   return newGem
+}
+
+export async function updateGem({
+  noteId,
+  userId,
+  bibleParam,
+}: {
+  noteId: number
+  userId: string
+  bibleParam: string
+}) {
+  const ownedNotes = await db
+    .select({ id: notes.id })
+    .from(notes)
+    .where(and(eq(notes.id, noteId), eq(notes.author, userId)))
+    .limit(1)
+
+  if (ownedNotes.length === 0) return null
+
+  const updated = await db
+    .update(gems)
+    .set({ bibleParam })
+    .where(eq(gems.noteId, noteId))
+    .returning()
+
+  return updated.at(0) ?? null
 }

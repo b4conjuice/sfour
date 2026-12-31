@@ -6,18 +6,32 @@ import type { TRPCRouterRecord } from '@trpc/server'
 import { publicProcedure } from '../init'
 
 import { transformNoteFields, transformNoteText } from '@/lib/transforms/note'
+import { transformBibleParamToScripture } from '@/lib/book-search'
 import {
   createNote,
   deleteNote,
+  getGem,
   getGems,
   getNote,
   getNotes,
   getTags,
   saveGem,
   saveNote,
+  updateGem,
   updateNoteTags,
   updateNoteText,
 } from '@/db/notes'
+
+const bibleParamSchema = z
+  .string()
+  .regex(/^\d{8}(-\d{8})?$/, 'invalid bibleParam')
+  .refine(value => {
+    try {
+      return transformBibleParamToScripture(value) !== ''
+    } catch {
+      return false
+    }
+  }, 'invalid bibleParam')
 
 export const notesRouter = {
   getById: publicProcedure
@@ -168,9 +182,48 @@ export const notesRouter = {
 
       return await getGems({ bibleParam })
     }),
+  getGemByNoteId: publicProcedure
+    .input(z.object({ noteId: z.number().int().positive() }))
+    .query(async ({ input }) => {
+      const { noteId } = input
+
+      return await getGem(noteId)
+    }),
   getAllGems: publicProcedure.query(async () => {
     return await getGems()
   }),
+  updateGem: publicProcedure
+    .input(
+      z.object({
+        noteId: z.number().int().positive(),
+        bibleParam: bibleParamSchema,
+      })
+    )
+    .mutation(async ({ input }) => {
+      const user = await auth()
+
+      if (!user.userId) {
+        throw new TRPCError({
+          code: 'UNAUTHORIZED',
+          message: 'unauthorized - you must be signed in',
+        })
+      }
+
+      const gem = await updateGem({
+        noteId: input.noteId,
+        userId: user.userId,
+        bibleParam: input.bibleParam,
+      })
+
+      if (!gem) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'gem not found',
+        })
+      }
+
+      return gem
+    }),
   saveGem: publicProcedure
     .input(
       z.object({
@@ -178,7 +231,7 @@ export const notesRouter = {
           text: z.string(),
           tags: z.array(z.string()),
         }),
-        bibleParam: z.string(),
+        bibleParam: bibleParamSchema,
       })
     )
     .mutation(async ({ input }) => {

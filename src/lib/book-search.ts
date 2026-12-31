@@ -7,22 +7,56 @@ function sliceScriptureFromBibleParam(bibleParam: string) {
   return { bookNumber, chapter, verse }
 }
 
+function getBook(bookNumber: number) {
+  return (
+    bookNumberToBookMap as Record<
+      number,
+      (typeof bookNumberToBookMap)[BookNumber] | undefined
+    >
+  )[bookNumber]
+}
+
+const MAX_BIBLE_VERSE = 176
+
+function isValidChapterVerse(
+  book: { chapters: number },
+  chapter: number,
+  verse: number
+) {
+  return (
+    Number.isInteger(chapter) &&
+    Number.isInteger(verse) &&
+    chapter >= 1 &&
+    chapter <= book.chapters &&
+    verse >= 1 &&
+    verse <= MAX_BIBLE_VERSE
+  )
+}
+
 // bibleParam = <booknumber><chapter><verse>
 // example = 01001001
 // multiple verses = 01001001-01001003
 export function transformBibleParamToScripture(bibleParam: string) {
   // mutliple verses
   if (bibleParam.length === 17 && bibleParam.includes('-')) {
-    const [first, second] = bibleParam.split('-')
+    const parts = bibleParam.split('-')
+    if (parts.length !== 2) return ''
+    const [first, second] = parts
+    if (first.length !== 8 || second.length !== 8) return ''
     const { bookNumber, chapter, verse } = sliceScriptureFromBibleParam(first)
-    const { verse: secondVerse } = sliceScriptureFromBibleParam(second)
-    if (secondVerse <= verse) {
-      console.log(
-        `transformBibleParamToScripture: invalid bibleParam ${bibleParam}: verses must be in ascending order`
-      )
+    const {
+      bookNumber: secondBookNumber,
+      chapter: secondChapter,
+      verse: secondVerse,
+    } = sliceScriptureFromBibleParam(second)
+    const book = getBook(bookNumber)
+    if (!book) return ''
+    if (secondBookNumber !== bookNumber || secondChapter !== chapter) {
       return ''
     }
-    const book = bookNumberToBookMap[bookNumber]
+    if (!isValidChapterVerse(book, chapter, verse)) return ''
+    if (!isValidChapterVerse(book, secondChapter, secondVerse)) return ''
+    if (secondVerse <= verse) return ''
     const bookName = book.name
 
     const verseSeperator = secondVerse === verse + 1 ? ', ' : '-'
@@ -36,22 +70,13 @@ export function transformBibleParamToScripture(bibleParam: string) {
     }
     return scripture
   }
-  if (bibleParam.length !== 8) {
-    console.error(
-      `transformTextToScripture: invalid bibleParam ${bibleParam}: must be 8 characters`
-    )
-    return ''
-  }
+  if (bibleParam.length !== 8) return ''
   const { bookNumber, chapter, verse } =
     sliceScriptureFromBibleParam(bibleParam)
-  const book = bookNumberToBookMap[bookNumber]
+  const book = getBook(bookNumber)
+  if (!book) return ''
+  if (!isValidChapterVerse(book, chapter, verse)) return ''
   const bookName = book.name
-  // if (!bookName) { // TODO: confirm if this is needed
-  //   console.log(
-  //     `transformTextToScripture: bookName not found, invalid bookNumber ${bookNumber} (first 3 characters of text)`
-  //   )
-  //   return ''
-  // }
   const scripture: Scripture = {
     bibleParam,
     bookName,
