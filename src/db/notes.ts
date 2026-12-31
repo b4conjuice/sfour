@@ -31,7 +31,7 @@ export async function getNotes({
       q
         ? or(ilike(notes.title, `%${q}%`), ilike(notes.body, `%${q}%`))
         : undefined,
-      tags ? arrayContains(notes.tags, tags) : undefined
+      tags && tags.length > 0 ? arrayContains(notes.tags, tags) : undefined
     ),
     orderBy: (model, { desc }) => desc(model.updatedAt),
     limit: LIMIT,
