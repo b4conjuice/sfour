@@ -17,7 +17,9 @@ export const Route = createFileRoute('/lists/')({
 
 function ScriptureLists() {
   const trpc = useTRPC()
-  const { data: lists, isFetching } = useQuery(trpc.notes.getAll.queryOptions())
+  const { data: lists, isFetching } = useQuery(
+    trpc.notes.getAll.queryOptions({ tags: SCRIPTURE_LIST_TAGS })
+  )
   if (isFetching) {
     return (
       <ul className='divide-cb-dusty-blue divide-y'>
@@ -36,30 +38,26 @@ function ScriptureLists() {
   }
   return (
     <ul className='divide-cb-dusty-blue divide-y'>
-      {(lists ?? [])
-        .filter(note =>
-          SCRIPTURE_LIST_TAGS.every(tag => note.tags.includes(tag))
-        )
-        .map(note => (
-          <li key={note.id} className='group flex items-center space-x-2'>
-            <Link
-              to='/lists/$noteId'
-              params={{ noteId: String(note.id) }}
-              className='text-cb-pink hover:text-cb-pink/75 flex grow items-center justify-between py-4 group-first:pt-0'
-            >
-              <div>
-                <div>{note.title}</div>
-              </div>
-            </Link>
-            <a
-              className='text-cb-pink hover:text-cb-pink/75 disabled:pointer-events-none disabled:opacity-25'
-              href={editNoteUrl(note.id)}
-              target='_blank'
-            >
-              <PencilSquareIcon className='h-6 w-6' />
-            </a>
-          </li>
-        ))}
+      {(lists ?? []).map(note => (
+        <li key={note.id} className='group flex items-center space-x-2'>
+          <Link
+            to='/lists/$noteId'
+            params={{ noteId: String(note.id) }}
+            className='text-cb-pink hover:text-cb-pink/75 flex grow items-center justify-between py-4 group-first:pt-0'
+          >
+            <div>
+              <div>{note.title}</div>
+            </div>
+          </Link>
+          <a
+            className='text-cb-pink hover:text-cb-pink/75 disabled:pointer-events-none disabled:opacity-25'
+            href={editNoteUrl(note.id)}
+            target='_blank'
+          >
+            <PencilSquareIcon className='h-6 w-6' />
+          </a>
+        </li>
+      ))}
     </ul>
   )
 }
