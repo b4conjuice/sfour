@@ -134,17 +134,17 @@ function RouteComponent() {
       id: Number(noteId),
     })
   )
-  const { data: gems } = useQuery({
+  const { data: gem } = useQuery({
     ...trpc.notes.getGemByNoteId.queryOptions({
       noteId: Number(noteId),
     }),
     enabled: isLoaded && Boolean(isSignedIn) && Boolean(note),
+    retry: false,
   })
-  const gem = gems?.[0]
   const hasGem = Boolean(gem)
   const isScriptureView = tab === 'scripture' && hasGem
   const isDefaultView = tab === 'default' || (tab === 'scripture' && !hasGem)
-  const gemBibleParam = gem?.gem.bibleParam ?? ''
+  const gemBibleParam = gem?.bibleParam ?? ''
   const scripture = gemBibleParam
     ? transformBibleParamToScripture(gemBibleParam)
     : ''
@@ -174,6 +174,7 @@ function RouteComponent() {
   const newScripture = newBibleParam
     ? transformBibleParamToScripture(newBibleParam)
     : ''
+  const validNewBibleParam = newScripture !== '' ? newBibleParam : ''
   const scriptureSearchError =
     scriptureResult && 'error' in scriptureResult
       ? scriptureResult.error
@@ -205,13 +206,16 @@ function RouteComponent() {
   )
   const canUpdateGem =
     canEdit &&
-    newBibleParam !== '' &&
-    newBibleParam !== gemBibleParam &&
+    validNewBibleParam !== '' &&
+    validNewBibleParam !== gemBibleParam &&
     !isUpdatingGem
   const saveGemBibleParam = async () => {
     if (!canUpdateGem) return
     try {
-      await updateGem({ noteId: Number(noteId), bibleParam: newBibleParam })
+      await updateGem({
+        noteId: Number(noteId),
+        bibleParam: validNewBibleParam,
+      })
     } catch {
       // error is surfaced via the mutation's onError handler
     }
@@ -516,9 +520,11 @@ function RouteComponent() {
                       ? gemUpdateError
                       : hasScriptureInput
                         ? newBibleParam
-                          ? newBibleParam === gemBibleParam
-                            ? 'already this scripture'
-                            : `update to ${newScripture ? newScripture.asString : newBibleParam}`
+                          ? newScripture
+                            ? newBibleParam === gemBibleParam
+                              ? 'already this scripture'
+                              : `update to ${newScripture.asString}`
+                            : `invalid scripture: ${scriptureInput}`
                           : isSearching
                             ? 'searching...'
                             : scriptureSearchError

@@ -6,9 +6,11 @@ import type { TRPCRouterRecord } from '@trpc/server'
 import { publicProcedure } from '../init'
 
 import { transformNoteFields, transformNoteText } from '@/lib/transforms/note'
+import { transformBibleParamToScripture } from '@/lib/book-search'
 import {
   createNote,
   deleteNote,
+  getGem,
   getGems,
   getNote,
   getNotes,
@@ -19,6 +21,17 @@ import {
   updateNoteTags,
   updateNoteText,
 } from '@/db/notes'
+
+const bibleParamSchema = z
+  .string()
+  .regex(/^\d{8}(-\d{8})?$/, 'invalid bibleParam')
+  .refine(value => {
+    try {
+      return transformBibleParamToScripture(value) !== ''
+    } catch {
+      return false
+    }
+  }, 'invalid bibleParam')
 
 export const notesRouter = {
   getById: publicProcedure
@@ -174,7 +187,7 @@ export const notesRouter = {
     .query(async ({ input }) => {
       const { noteId } = input
 
-      return await getGems({ noteId })
+      return await getGem(noteId)
     }),
   getAllGems: publicProcedure.query(async () => {
     return await getGems()
@@ -183,7 +196,7 @@ export const notesRouter = {
     .input(
       z.object({
         noteId: z.number().int().positive(),
-        bibleParam: z.string().min(1),
+        bibleParam: bibleParamSchema,
       })
     )
     .mutation(async ({ input }) => {
@@ -218,7 +231,7 @@ export const notesRouter = {
           text: z.string(),
           tags: z.array(z.string()),
         }),
-        bibleParam: z.string(),
+        bibleParam: bibleParamSchema,
       })
     )
     .mutation(async ({ input }) => {

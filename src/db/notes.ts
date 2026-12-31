@@ -3,7 +3,7 @@ import { and, desc as orderByDesc, eq, ilike, or, sql } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { notes, gems } from './schema'
-import type { NoteWithGem, NewGem, NewNote, Note } from '@/lib/types'
+import type { NoteWithGem, Gem, NewGem, NewNote, Note } from '@/lib/types'
 import { GEM_TAGS } from '@/lib/constants'
 
 const LIMIT = 100
@@ -142,10 +142,24 @@ export async function saveNote(note: Note | NewNote) {
   return newNote
 }
 
+export async function getGem(noteId: number): Promise<Gem | null> {
+  const user = await auth()
+
+  if (!user.userId) throw new Error('unauthorized')
+
+  const rows = await db
+    .select({ noteId: gems.noteId, bibleParam: gems.bibleParam })
+    .from(gems)
+    .innerJoin(notes, eq(gems.noteId, notes.id))
+    .where(and(eq(gems.noteId, noteId), eq(notes.author, user.userId)))
+    .limit(1)
+
+  return rows.at(0) ?? null
+}
+
 export async function getGems({
   bibleParam,
-  noteId,
-}: { bibleParam?: string; noteId?: number } = {}): Promise<NoteWithGem[]> {
+}: { bibleParam?: string } = {}): Promise<NoteWithGem[]> {
   const user = await auth()
 
   if (!user.userId) throw new Error('unauthorized')
@@ -165,8 +179,7 @@ export async function getGems({
     where: (model, { inArray, and, eq }) =>
       and(
         inArray(model.noteId, userNoteIds),
-        bibleParam ? eq(model.bibleParam, bibleParam) : undefined,
-        noteId ? eq(model.noteId, noteId) : undefined
+        bibleParam ? eq(model.bibleParam, bibleParam) : undefined
       ),
     orderBy: (model, { desc }) => desc(model.noteId),
     limit: LIMIT,
